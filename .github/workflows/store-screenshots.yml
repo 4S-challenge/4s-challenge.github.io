@@ -46,6 +46,11 @@ jobs:
           fi
           exit $status
 
+      - name: Commit preview images (temp)
+        run: |
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add -f store_screenshots/out && git commit -qm "preview images" && git push
+
       - uses: actions/upload-artifact@v4
         with:
           name: store-screenshots
