@@ -7,6 +7,9 @@ import '../game/solo_game.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/history.dart';
+import '../winter/snow.dart';
+import '../winter/winter_controller.dart';
+import '../winter/winter_controls.dart';
 import 'result_screen.dart';
 
 /// 혼자 하기: 숨겨진 네 자리 숫자를 맞힐 때까지 던진다.
@@ -20,11 +23,20 @@ class SoloPlayScreen extends StatefulWidget {
   State<SoloPlayScreen> createState() => _SoloPlayScreenState();
 }
 
-class _SoloPlayScreenState extends State<SoloPlayScreen> {
+class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProviderStateMixin {
   SoloGame? _ownGame;
   final _scroll = ScrollController();
   final _focus = FocusNode(debugLabel: 'solo-keyboard');
   bool _navigated = false;
+
+  // 겨울 정답 연출
+  late final AnimationController _celebration =
+      AnimationController(vsync: this, duration: WinCelebration.duration);
+  final _stackKey = GlobalKey();
+  final _slotsKey = GlobalKey();
+  bool _celebrating = false;
+  bool _still = false;
+  Offset _burstOrigin = Offset.zero;
 
   SoloGame get _game => widget.game ?? _ownGame!;
 
@@ -39,6 +51,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> {
   @override
   void dispose() {
     _ownGame?.dispose();
+    _celebration.dispose();
     _scroll.dispose();
     _focus.dispose();
     super.dispose();
@@ -81,12 +94,33 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> {
       elapsed: _game.elapsed,
       gameId: _game.gameId,
     );
-    // 마지막 판정을 잠깐 보여준 뒤 결과 화면으로.
-    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (WinterScope.maybeOf(context)?.season ?? false) {
+      // 겨울: 네 칸이 튀어 오르고 눈송이가 퍼진 뒤 "4S!" 도장을 찍고 결과 화면으로.
+      _startCelebration();
+      await Future<void>.delayed(
+        _still ? const Duration(milliseconds: 1400) : WinCelebration.duration,
+      );
+    } else {
+      // 마지막 판정을 잠깐 보여준 뒤 결과 화면으로.
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+    }
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(builder: (_) => ResultScreen(summary: summary)),
     );
+  }
+
+  void _startCelebration() {
+    final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    final slots = _slotsKey.currentContext?.findRenderObject() as RenderBox?;
+    if (stack != null && slots != null && stack.hasSize && slots.hasSize) {
+      _burstOrigin = slots.localToGlobal(slots.size.center(Offset.zero), ancestor: stack);
+    }
+    setState(() {
+      _celebrating = true;
+      _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    });
+    if (!_still) _celebration.forward(from: 0);
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
@@ -118,26 +152,50 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> {
       autofocus: true,
       onKeyEvent: _onKey,
       child: PhoneFrame(
+        snow: SnowLevel.game,
         child: ListenableBuilder(
           listenable: _game,
-          builder: (context, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(tries: _game.tries),
-                if (!_game.isOnline && _game.phase != SoloPhase.starting)
-                  _OfflineNote(fellBack: _game.fellBackOffline),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: _HistoryBoard(game: _game, controller: _scroll),
+          builder: (context, _) => Stack(
+            key: _stackKey,
+            fit: StackFit.expand,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Header(tries: _game.tries),
+                    if (!_game.isOnline && _game.phase != SoloPhase.starting)
+                      _OfflineNote(fellBack: _game.fellBackOffline),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: _HistoryBoard(game: _game, controller: _scroll),
+                    ),
+                    const SizedBox(height: 16),
+                    _InputSlots(
+                      key: _slotsKey,
+                      input: _celebrating && _game.answer != null ? _game.answer!.split('') : _game.input,
+                      celebration: _celebrating && !_still ? _celebration : null,
+                    ),
+                    const SizedBox(height: 14),
+                    _Keypad(game: _game, onSubmit: _submit),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                _InputSlots(input: _game.input),
-                const SizedBox(height: 14),
-                _Keypad(game: _game, onSubmit: _submit),
-              ],
-            ),
+              ),
+              if (_celebrating && !_still)
+                Positioned.fill(child: SnowBurst(progress: _celebration, origin: _burstOrigin)),
+              if (_celebrating)
+                Positioned.fill(
+                  child: Align(
+                    alignment: const Alignment(0, -0.25),
+                    child: WinStamp(
+                      progress: _celebration,
+                      caption: '${_game.tries}번 만에 정답',
+                      still: _still,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
@@ -179,6 +237,7 @@ class _Header extends StatelessWidget {
             ),
           ),
         ),
+        const GameSnowButton(),
       ],
     );
   }
@@ -236,28 +295,43 @@ class _HistoryBoard extends StatelessWidget {
       body = HistoryList(records: history, controller: controller);
     }
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.board,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line, width: 2),
-      ),
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const HistoryHeader(),
-          Expanded(child: body),
-        ],
+    return SnowCap(
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.board,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line, width: 2),
+        ),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const HistoryHeader(),
+            Expanded(child: body),
+          ],
+        ),
       ),
     );
   }
 }
 
 class _InputSlots extends StatelessWidget {
-  const _InputSlots({required this.input});
+  const _InputSlots({super.key, required this.input, this.celebration});
 
   final List<String> input;
+
+  /// 겨울 정답 연출 중이면 진행도. 네 칸이 차례로 튀어 오른다.
+  final Animation<double>? celebration;
+
+  Widget _pop(int i, Widget child) {
+    final anim = celebration;
+    if (anim == null) return child;
+    return AnimatedBuilder(
+      animation: anim,
+      builder: (context, child) => Transform.scale(scale: WinCelebration.slotScale(anim.value, i), child: child),
+      child: child,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -268,12 +342,15 @@ class _InputSlots extends StatelessWidget {
         children: [
           for (var i = 0; i < GameRules.digits; i++) ...[
             if (i > 0) const SizedBox(width: 10),
-            ScoreboardDigit(
-              text: i < input.length ? input[i] : '',
-              width: 60,
-              height: 70,
-              fontSize: 34,
-              active: i == input.length,
+            _pop(
+              i,
+              ScoreboardDigit(
+                text: i < input.length ? input[i] : '',
+                width: 60,
+                height: 70,
+                fontSize: 34,
+                active: celebration != null || i == input.length,
+              ),
             ),
           ],
         ],

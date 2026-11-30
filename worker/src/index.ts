@@ -1,6 +1,7 @@
 import { generateSecret, judge, validateGuess, validateInitials, DIGITS } from './game';
 import { VersusRoom } from './room';
 import { isRoomCode, randomRoomCode } from './versus';
+import { currentSeason } from './season';
 import { stripPathPrefix } from './routing';
 
 export { VersusRoom };
@@ -9,6 +10,8 @@ export interface Env {
   DB: D1Database;
   VERSUS: DurableObjectNamespace<VersusRoom>;
   ALLOWED_ORIGINS?: string;
+  /** 겨울 테마: auto(날짜로, 기본) · on · off */
+  WINTER_MODE?: string;
 }
 
 /** 맞힌 뒤 이 시간 안에만 랭킹에 등록할 수 있다. */
@@ -244,6 +247,8 @@ async function route(request: Request, env: Env): Promise<Response> {
   switch (key) {
     case 'GET /api/health':
       return json({ ok: true });
+    case 'GET /api/season':
+      return json(currentSeason(new Date(), env.WINTER_MODE));
     case 'POST /api/solo/start':
       return startSolo(env);
     case 'POST /api/solo/guess':

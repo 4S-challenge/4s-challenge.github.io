@@ -33,5 +33,7 @@ tag = "v1"
 new_sqlite_classes = ["VersusRoom"]
 
 [vars]
+# 겨울 테마(눈 내리기 등): auto면 한국 시간 12월~2월에만 켜진다. 급히 바꿀 때만 on/off로.
+WINTER_MODE = "auto"
 # 랭킹 API를 호출할 수 있는 웹 출처. 앱(네이티브)은 Origin 헤더가 없어 영향 없음.
 ALLOWED_ORIGINS = "https://4s-challenge.ohsangplay.com,https://4s-challenge.github.io,http://localhost"

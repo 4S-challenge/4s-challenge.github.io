@@ -22,6 +22,9 @@ class FakeServer {
   final List<String> requests = [];
   int _nextGame = 0;
 
+  /// GET /api/season 이 돌려줄 겨울 여부.
+  bool winter = false;
+
   /// 방 만들기 요청에 돌려줄 방 코드.
   String roomCode = 'K7Q2';
 
@@ -62,6 +65,9 @@ class FakeServer {
     }
 
     switch (key) {
+      case 'GET /api/season':
+        return _json({'winter': winter});
+
       case 'POST /api/solo/start':
         final id = '00000000-0000-0000-0000-${(_nextGame++).toString().padLeft(12, '0')}';
         games[id] = (tries: 0, solved: false, ranked: false);

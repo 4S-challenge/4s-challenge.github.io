@@ -3,6 +3,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../winter/snow.dart';
+import '../winter/winter_controls.dart';
 import 'ranking_screen.dart';
 import 'solo_play_screen.dart';
 import 'versus_lobby_screen.dart';
@@ -11,10 +13,13 @@ import 'versus_lobby_screen.dart';
 final privacyPolicyUrl = Uri.parse('https://4s-challenge.ohsangplay.com/privacy.html');
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.initialRoomCode});
+  const HomeScreen({super.key, this.initialRoomCode, this.showIconNotice = false});
 
   /// 초대 링크(?room=XXXX)로 들어왔을 때의 방 코드. 있으면 바로 대결 화면을 연다.
   final String? initialRoomCode;
+
+  /// 업데이트로 앱 아이콘이 바뀌었으면 처음 한 번 알려줄지 (실제 앱에서만 켠다).
+  final bool showIconNotice;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -29,6 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _openVersus(code);
       });
+    } else if (widget.showIconNotice) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showAppIconNoticeIfChanged(context);
+      });
     }
   }
 
@@ -42,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return PhoneFrame(
       showAd: true,
+      snow: SnowLevel.full,
       child: LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
           // 아래 여백은 개인정보처리방침 버튼의 터치 영역(48)이 이미 있어 작게 둔다.
@@ -52,15 +62,19 @@ class _HomeScreenState extends State<HomeScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      tooltip: '게임 규칙',
-                      onPressed: () => showRulesSheet(context),
-                      icon: const Icon(Icons.help_outline, color: AppColors.chalk),
-                      iconSize: 26,
-                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-                    ),
+                  Row(
+                    children: [
+                      IconButton(
+                        key: const Key('home-settings'),
+                        tooltip: '설정',
+                        onPressed: () => showSettingsSheet(context),
+                        icon: const Icon(Icons.settings_outlined, color: AppColors.chalk),
+                        iconSize: 26,
+                        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      ),
+                      const Spacer(),
+                      const HomeSnowButton(),
+                    ],
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -88,24 +102,27 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 28),
                   Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      decoration: BoxDecoration(
-                        color: AppColors.board,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: AppColors.line, width: 2),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ScoreboardDigit(text: '?'),
-                          SizedBox(width: 10),
-                          ScoreboardDigit(text: '?'),
-                          SizedBox(width: 10),
-                          ScoreboardDigit(text: '?'),
-                          SizedBox(width: 10),
-                          ScoreboardDigit(text: '?'),
-                        ],
+                    child: SnowCap(
+                      icicles: true,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        decoration: BoxDecoration(
+                          color: AppColors.board,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: AppColors.line, width: 2),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ScoreboardDigit(text: '?'),
+                            SizedBox(width: 10),
+                            ScoreboardDigit(text: '?'),
+                            SizedBox(width: 10),
+                            ScoreboardDigit(text: '?'),
+                            SizedBox(width: 10),
+                            ScoreboardDigit(text: '?'),
+                          ],
+                        ),
                       ),
                     ),
                   ),
