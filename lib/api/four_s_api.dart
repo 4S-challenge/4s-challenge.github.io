@@ -133,6 +133,12 @@ class FourSApi {
     );
   }
 
+  /// 지금 겨울 테마(눈 내리기 등)를 켤 기간인지 서버에 묻는다.
+  Future<bool> winterSeason() async {
+    final data = await _send('GET', '/api/season');
+    return data['winter'] == true;
+  }
+
   /// 새 게임을 시작하고 게임 ID를 돌려준다.
   Future<String> startSolo() async {
     final data = await _send('POST', '/api/solo/start');

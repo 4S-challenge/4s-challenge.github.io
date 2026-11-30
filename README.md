@@ -169,9 +169,21 @@ chrome --headless=new --default-background-color=00000000 --window-size=1024,102
 dart run flutter_launcher_icons
 ```
 
+#### 겨울 아이콘 (12월~2월)
+
+겨울 업데이트에는 `dart run tool/make_icon.dart --winter`로 만든 겨울 아이콘(표시등이 눈송이, 4·S 위에 눈, 날리는 눈꽃)을 넣습니다. iOS와 Android가 같은 그림을 쓰도록 테두리가 없고, 웹 파비콘은 바꾸지 않습니다. 3월 업데이트에서 `dart run tool/make_icon.dart`(옵션 없이)로 원래 아이콘을 다시 만들어 넣고, `lib/winter/winter_controls.dart`의 `appIconVariant`를 `'default'`로 바꿉니다. 앱은 아이콘이 바뀐 뒤 처음 켤 때 한 번 안내 창을 띄우고(`assets/icon/notice.png`도 같은 그림으로 바꾸기), Play 스토어 등록 아이콘은 `store/icon-512.png`로 직접 바꿉니다.
+
 `flutter_launcher_icons` 실행 후 두 가지를 되돌려야 합니다.
 - `ios/Runner.xcodeproj/project.pbxproj`의 `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS`가 `AppIcon`으로 바뀜 → `git checkout -- ios/Runner.xcodeproj/project.pbxproj`
 - `web/manifest.json`을 다시 써서 `favicon.svg` 항목과 들여쓰기가 사라짐 → 아이콘 목록만 남기고 되돌리기
+
+### 겨울 테마
+
+12월 1일부터 2월 말일(한국 시간)까지 화면 뒤로 눈이 내리고(홈은 보통, 게임 화면은 아주 옅게), 전광판 위에 눈이 쌓이고, 혼자 하기에서 맞히면 눈송이가 퍼지는 "4S!" 연출이 나옵니다. 코드는 `lib/winter/`에 있습니다.
+
+- 기간은 서버 `GET /api/season`(`worker/src/season.ts`)이 정하고, 서버에 연결하지 못하면 기기 날짜로 정합니다. 3월 1일이 되면 업데이트 없이 꺼집니다.
+- 급하게 끄거나 켜려면 `worker/wrangler.toml`의 `WINTER_MODE`를 `off`/`on`으로 바꿔 배포합니다(평소에는 `auto`).
+- 사용자는 홈 오른쪽 위 ❄(눈 전체), 게임 화면 ❄(게임 중 눈만), 홈 왼쪽 위 톱니 → 설정에서 끄고 켤 수 있고, 설정은 기기에 저장됩니다.
 
 ### 초대 링크로 앱 열기 (App Links / Universal Links)
 

@@ -7,9 +7,10 @@ import 'invite_link.dart';
 import 'screens/home_screen.dart';
 import 'screens/versus_lobby_screen.dart';
 import 'theme/app_theme.dart';
+import 'winter/winter_controller.dart';
 
 class FourSApp extends StatefulWidget {
-  const FourSApp({super.key, this.api, this.initialRoomCode, this.inviteLinks});
+  const FourSApp({super.key, this.api, this.initialRoomCode, this.inviteLinks, this.seasonal = false});
 
   /// 테스트에서 넘기는 서버 클라이언트. 없으면 빌드 설정(API_BASE_URL)을 따른다.
   final FourSApi? api;
@@ -20,12 +21,17 @@ class FourSApp extends StatefulWidget {
   /// 앱으로 들어오는 초대 링크 (Android App Links / iOS Universal Links).
   final Stream<Uri>? inviteLinks;
 
+  /// 계절 테마(겨울 눈 내리기 등)와 아이콘 변경 안내를 쓸지. 실제 앱(main.dart)만 켠다.
+  final bool seasonal;
+
   @override
   State<FourSApp> createState() => _FourSAppState();
 }
 
 class _FourSAppState extends State<FourSApp> {
   late final FourSApi? _api = widget.api ?? FourSApi.fromEnvironment();
+  late final WinterController _winter =
+      widget.seasonal ? (WinterController(api: _api)..load()) : WinterController.disabled();
   final _navigator = GlobalKey<NavigatorState>();
   StreamSubscription<Uri>? _links;
 
@@ -38,6 +44,7 @@ class _FourSAppState extends State<FourSApp> {
   @override
   void dispose() {
     _links?.cancel();
+    _winter.dispose();
     super.dispose();
   }
 
@@ -60,12 +67,18 @@ class _FourSAppState extends State<FourSApp> {
   Widget build(BuildContext context) {
     return ApiScope(
       api: _api,
-      child: MaterialApp(
-        navigatorKey: _navigator,
-        title: '4S 챌린지 - 숫자야구',
-        debugShowCheckedModeBanner: false,
-        theme: buildAppTheme(),
-        home: HomeScreen(initialRoomCode: widget.initialRoomCode),
+      child: WinterScope(
+        controller: _winter,
+        child: MaterialApp(
+          navigatorKey: _navigator,
+          title: '4S 챌린지 - 숫자야구',
+          debugShowCheckedModeBanner: false,
+          theme: buildAppTheme(),
+          home: HomeScreen(
+            initialRoomCode: widget.initialRoomCode,
+            showIconNotice: widget.seasonal,
+          ),
+        ),
       ),
     );
   }

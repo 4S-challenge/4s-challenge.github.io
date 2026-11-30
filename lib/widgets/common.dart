@@ -3,12 +3,16 @@ import 'package:flutter/material.dart';
 import '../ads/banner_ad.dart';
 import '../game/game_logic.dart';
 import '../theme/app_theme.dart';
+import '../winter/snow.dart';
 
 /// 화면 폭이 넓은 웹에서도 휴대폰 화면처럼 가운데에 모아준다.
 class PhoneFrame extends StatelessWidget {
-  const PhoneFrame({super.key, required this.child, this.showAd = false});
+  const PhoneFrame({super.key, required this.child, this.showAd = false, this.snow = SnowLevel.none});
 
   final Widget child;
+
+  /// 겨울 동안 내용 뒤에 내리는 눈 (홈은 보통, 게임 화면은 아주 옅게).
+  final SnowLevel snow;
 
   /// 화면 맨 아래에 배너 광고를 둘지. 숫자 키패드가 아래에 있는 게임 화면에서는
   /// 실수로 광고를 누르기 쉬워서(광고 정책 위반) 켜지 않는다.
@@ -18,13 +22,19 @@ class PhoneFrame extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       bottomNavigationBar: showAd ? const BottomBannerAd() : null,
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 480),
-            child: child,
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (snow != SnowLevel.none) Positioned.fill(child: SnowLayer(level: snow)),
+          SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: child,
+              ),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

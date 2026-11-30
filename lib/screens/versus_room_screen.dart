@@ -12,6 +12,8 @@ import '../versus/versus_session.dart';
 import '../widgets/common.dart';
 import '../widgets/digit_pad.dart';
 import '../widgets/history.dart';
+import '../winter/snow.dart';
+import '../winter/winter_controls.dart';
 
 const _shareBase = 'https://4s-challenge.ohsangplay.com/';
 
@@ -346,6 +348,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
         autofocus: true,
         onKeyEvent: _onKey,
         child: PhoneFrame(
+          snow: SnowLevel.game,
           // 대기·결과 화면에만 광고. 숫자를 정하거나 던지는 화면은 키패드가 아래에 있어 넣지 않는다.
           // 관전 화면에는 키패드가 없어 어느 단계든 광고를 둔다.
           showAd: session != null &&
@@ -1003,6 +1006,7 @@ class _TopBar extends StatelessWidget {
                 ),
               ),
             ),
+          const GameSnowButton(),
         ],
       ),
     );
@@ -1376,75 +1380,78 @@ class _Scoreboard extends StatelessWidget {
     } else {
       borderColor = AppColors.line;
     }
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-      decoration: BoxDecoration(
-        color: AppColors.board,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor, width: myTurn && !spectating ? 3 : 2),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: _PlayerName(
-                  key: const Key('versus-board-me'),
-                  label: spectating ? '' : '나',
-                  name: myName,
-                  active: myTurn,
-                  color: AppColors.strike,
-                ),
-              ),
-              Container(
-                key: const Key('versus-turn'),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(
-                  color: spectating
-                      ? (myTurn ? AppColors.strike : AppColors.ball)
-                      : (myTurn ? AppColors.strike : AppColors.panel),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  spectating ? '${myTurn ? myName : oppName} 차례' : (myTurn ? '내 차례' : '상대 차례'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: spectating
-                        ? (myTurn ? AppColors.onStrike : AppColors.onBall)
-                        : (myTurn ? AppColors.onStrike : AppColors.chalk),
+    return SnowCap(
+      icicles: true,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+        decoration: BoxDecoration(
+          color: AppColors.board,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor, width: myTurn && !spectating ? 3 : 2),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: _PlayerName(
+                    key: const Key('versus-board-me'),
+                    label: spectating ? '' : '나',
+                    name: myName,
+                    active: myTurn,
+                    color: AppColors.strike,
                   ),
                 ),
-              ),
-              Expanded(
-                child: _PlayerName(
-                  key: const Key('versus-board-opponent'),
-                  label: oppConnected ? (spectating ? '' : '상대') : '연결 끊김',
-                  labelColor: oppConnected ? null : AppColors.out,
-                  name: oppName,
-                  active: !myTurn,
-                  color: AppColors.ball,
-                  alignEnd: true,
+                Container(
+                  key: const Key('versus-turn'),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: spectating
+                        ? (myTurn ? AppColors.strike : AppColors.ball)
+                        : (myTurn ? AppColors.strike : AppColors.panel),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    spectating ? '${myTurn ? myName : oppName} 차례' : (myTurn ? '내 차례' : '상대 차례'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: spectating
+                          ? (myTurn ? AppColors.onStrike : AppColors.onBall)
+                          : (myTurn ? AppColors.onStrike : AppColors.chalk),
+                    ),
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SizedBox(
-            height: 72,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 180),
-              switchInCurve: Curves.easeOut,
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              child: current != null
-                  ? _FlashView(key: ValueKey('flash-$flashCount'), flash: current)
-                  : _Clock(key: const ValueKey('clock'), seconds: seconds),
+                Expanded(
+                  child: _PlayerName(
+                    key: const Key('versus-board-opponent'),
+                    label: oppConnected ? (spectating ? '' : '상대') : '연결 끊김',
+                    labelColor: oppConnected ? null : AppColors.out,
+                    name: oppName,
+                    active: !myTurn,
+                    color: AppColors.ball,
+                    alignEnd: true,
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 72,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 180),
+                switchInCurve: Curves.easeOut,
+                transitionBuilder: (child, animation) =>
+                    FadeTransition(opacity: animation, child: child),
+                child: current != null
+                    ? _FlashView(key: ValueKey('flash-$flashCount'), flash: current)
+                    : _Clock(key: const ValueKey('clock'), seconds: seconds),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -15,5 +15,6 @@ void main() {
     initialRoomCode: kIsWeb ? roomCodeFromUri(Uri.base) : null,
     // 앱: 초대 링크로 앱을 켰을 때와, 켜져 있는 동안 링크를 열었을 때 모두 이 스트림으로 들어온다.
     inviteLinks: kIsWeb ? null : AppLinks().uriLinkStream,
+    seasonal: true,
   ));
 }
