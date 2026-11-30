@@ -63,11 +63,17 @@ class SnowLayer extends StatefulWidget {
 class _SnowLayerState extends State<SnowLayer> with SingleTickerProviderStateMixin {
   final _rng = math.Random();
   final _repaint = ValueNotifier<int>(0);
-  late final Ticker _ticker = createTicker(_tick);
+  late final Ticker _ticker;
   List<_Flake> _flakes = const [];
   Size _size = Size.zero;
   Duration _last = Duration.zero;
   double _seconds = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _ticker = createTicker(_tick);
+  }
 
   @override
   void dispose() {

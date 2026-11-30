@@ -30,8 +30,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   bool _navigated = false;
 
   // 겨울 정답 연출
-  late final AnimationController _celebration =
-      AnimationController(vsync: this, duration: WinCelebration.duration);
+  late final AnimationController _celebration;
   final _stackKey = GlobalKey();
   final _slotsKey = GlobalKey();
   bool _celebrating = false;
@@ -39,6 +38,12 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   Offset _burstOrigin = Offset.zero;
 
   SoloGame get _game => widget.game ?? _ownGame!;
+
+  @override
+  void initState() {
+    super.initState();
+    _celebration = AnimationController(vsync: this, duration: WinCelebration.duration);
+  }
 
   @override
   void didChangeDependencies() {
