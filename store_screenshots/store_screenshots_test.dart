@@ -24,6 +24,9 @@ import 'package:four_s_challenge/screens/solo_play_screen.dart';
 import 'package:four_s_challenge/screens/versus_room_screen.dart';
 import 'package:four_s_challenge/share/link_sharer.dart';
 import 'package:four_s_challenge/theme/app_theme.dart';
+import 'package:four_s_challenge/screens/home_screen.dart';
+import 'package:four_s_challenge/winter/winter_controller.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../test/support/fake_server.dart';
 import '../test/support/fake_sharer.dart';
@@ -89,7 +92,10 @@ Map<String, Object> _rank(int id, String initials, int tries, int seconds) => {
 
 void main() {
   setUpAll(_loadFonts);
-  setUp(() => linkSharer = FakeLinkSharer());
+  setUp(() {
+    linkSharer = FakeLinkSharer();
+    SharedPreferences.setMockInitialValues({});
+  });
 
   for (final entry in devices.entries) {
     final device = entry.key;
@@ -105,10 +111,13 @@ void main() {
           key: _shotKey,
           child: ApiScope(
             api: api,
-            child: MaterialApp(
-              debugShowCheckedModeBanner: false,
-              theme: buildAppTheme(),
-              home: home,
+            child: WinterScope(
+              controller: WinterController(now: () => DateTime.utc(2026, 12, 24)),
+              child: MaterialApp(
+                debugShowCheckedModeBanner: false,
+                theme: buildAppTheme(),
+                home: home,
+              ),
             ),
           ),
         );
@@ -134,12 +143,12 @@ void main() {
     group(device, () {
       testWidgets('1 홈', (tester) async {
         useDevice(tester);
-        await tester.pumpWidget(RepaintBoundary(
-          key: _shotKey,
-          child: FourSApp(api: FakeServer().api),
-        ));
+        await tester.pumpWidget(host(const HomeScreen()));
         await settle(tester);
         await shot(tester, '1-home');
+        await tester.tap(find.byKey(const Key('home-settings')));
+        await settle(tester);
+        await shot(tester, '1b-settings');
       });
 
       testWidgets('2 혼자 하기', (tester) async {
@@ -161,6 +170,17 @@ void main() {
         await tester.pumpWidget(host(SoloPlayScreen(game: game)));
         await settle(tester);
         await shot(tester, '2-solo');
+        game.press('2');
+        game.press('5');
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('key-submit')));
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await tester.pump();
+        for (final ms in [300, 400, 300]) {
+          await tester.pump(Duration(milliseconds: ms));
+          await shot(tester, '2b-win-$ms');
+        }
+        await tester.pump(const Duration(seconds: 3));
       });
 
       testWidgets('3 친구와 대결', (tester) async {
