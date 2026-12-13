@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/game_logic.dart';
 import '../game/solo_game.dart';
@@ -50,6 +51,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
     super.didChangeDependencies();
     if (widget.game == null && _ownGame == null) {
       _ownGame = SoloGame(api: ApiScope.of(context))..start();
+      Analytics.instance.gameStarted('solo');
     }
   }
 
@@ -92,6 +94,9 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   Future<void> _finish() async {
     if (_navigated) return;
     _navigated = true;
+    Analytics.instance
+      ..gameEnded('solo')
+      ..track('solo_tries', mode: 'solo', k: _game.tries.clamp(1, 15));
     final summary = SoloSummary(
       tries: _game.tries,
       history: _game.history,

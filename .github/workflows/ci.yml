@@ -47,6 +47,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       DB_NAME: four-s-challenge
+      # 사용 기록 보기 비밀번호. 오상플레이 리포트 저장소의 KEY_4S와 같은 값.
+      STATS_KEY: ${{ secrets.STATS_KEY }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -112,6 +114,15 @@ jobs:
           else
             echo "Worker URL: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set stats key
+        if: steps.cf.outputs.ready == 'true'
+        run: |
+          if [ -n "$STATS_KEY" ]; then
+            printf '%s' "$STATS_KEY" | npx wrangler secret put STATS_KEY
+          else
+            echo "::warning::STATS_KEY Secret이 없어 사용 기록 보기(리포트 사이트)가 꺼져 있어요"
           fi
 
       - name: Health check

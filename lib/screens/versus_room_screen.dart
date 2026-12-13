@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
 import '../theme/app_theme.dart';
@@ -124,6 +125,29 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
       ));
   }
 
+  bool _trackedWatch = false;
+  bool _trackedPlaying = false;
+
+  /// 사용 기록: 관전 시작, 대결 시작·끝과 결과.
+  void _trackPhase(VersusSnapshot snap, {required bool newRound}) {
+    final a = Analytics.instance;
+    if (snap.spectating) {
+      if (!_trackedWatch) a.track('watch', mode: 'versus');
+      _trackedWatch = true;
+      return;
+    }
+    if (newRound) _trackedPlaying = false;
+    if (snap.phase == VersusPhase.playing && !_trackedPlaying) {
+      _trackedPlaying = true;
+      a.gameStarted('versus');
+    } else if (snap.phase == VersusPhase.finished && _trackedPlaying && _seenPhase == VersusPhase.playing) {
+      _trackedPlaying = false;
+      a
+        ..gameEnded('versus')
+        ..track('versus_result', mode: 'versus', k: snap.iWon ? 'win' : 'lose');
+    }
+  }
+
   /// 서버 상태가 바뀔 때 입력칸을 정리한다.
   void _onSessionChanged() {
     final snap = _s.snapshot;
@@ -158,6 +182,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     }
     _seenOppGuesses = oppGuesses.length;
     _announceSpectators(snap);
+    _trackPhase(snap, newRound: newRound);
     final myTurn = snap.phase == VersusPhase.playing && snap.myTurn;
     if (myTurn && !_wasMyTurn) {
       // 내 차례가 됐다: 진동, 알림 흔들기, 내 추리 기록으로 돌아오기.
@@ -325,6 +350,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
 
   /// 초대하기: 기기 공유 창, 없으면 링크 복사.
   Future<void> _invite(String code) async {
+    Analytics.instance.track('share', mode: 'versus');
     final outcome = await linkSharer.share(
       title: '4S 챌린지 - 숫자야구',
       text: '4S 챌린지 - 숫자야구 대결해요! (방 코드 $code)',

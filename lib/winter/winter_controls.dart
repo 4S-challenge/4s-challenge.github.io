@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../analytics/analytics.dart';
 import '../screens/home_screen.dart' show privacyPolicyUrl;
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -39,6 +40,7 @@ class HomeSnowButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           onTap: () {
             winter.setSnow(!on);
+            Analytics.instance.track('snow', mode: 'home', k: !on ? 'on' : 'off');
             _toast(context, !on ? '눈 내리기를 켰어요' : '눈 내리기를 껐어요 · ❄ 버튼이나 설정에서 다시 켤 수 있어요');
           },
           child: Container(
@@ -86,6 +88,7 @@ class GameSnowButton extends StatelessWidget {
       isSelected: on,
       onPressed: () {
         winter.toggleGameSnow();
+        Analytics.instance.track('snow', mode: 'game', k: winter.gameSnow ? 'on' : 'off');
         _toast(context, winter.gameSnow ? '게임 중 눈을 켰어요' : '게임 중 눈을 껐어요 · 홈의 눈은 그대로예요');
       },
       icon: const Icon(Icons.ac_unit, size: 18),
@@ -133,14 +136,22 @@ class _SettingsSheet extends StatelessWidget {
                 title: const Text('눈 내리기', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('겨울 동안 화면 뒤로 눈이 내려요', style: TextStyle(color: AppColors.muted)),
                 value: winter.snowOn,
-                onChanged: winter.setSnow,
+                onChanged: (v) {
+                  winter.setSnow(v);
+                  Analytics.instance.track('snow', mode: 'settings', k: v ? 'on' : 'off');
+                },
               ),
               SwitchListTile(
                 key: const Key('settings-game-snow'),
                 title: const Text('게임 중에도 눈', style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text('숫자를 입력할 때 아주 옅게 보여요', style: TextStyle(color: AppColors.muted)),
                 value: winter.gameSnowOn,
-                onChanged: winter.snowOn ? winter.setGameSnow : null,
+                onChanged: winter.snowOn
+                    ? (v) {
+                        winter.setGameSnow(v);
+                        Analytics.instance.track('snow', mode: 'settings', k: v ? 'game_on' : 'game_off');
+                      }
+                    : null,
               ),
               const Divider(color: AppColors.line, height: 1),
             ],
