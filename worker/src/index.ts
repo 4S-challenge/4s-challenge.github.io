@@ -1,14 +1,19 @@
 import { generateSecret, judge, validateGuess, validateInitials, DIGITS } from './game';
 import { VersusRoom } from './room';
+import { FourSStats } from './stats';
+import { parseBatch } from './events';
 import { isRoomCode, randomRoomCode } from './versus';
 import { currentSeason } from './season';
 import { stripPathPrefix } from './routing';
 
-export { VersusRoom };
+export { VersusRoom, FourSStats };
 
 export interface Env {
   DB: D1Database;
   VERSUS: DurableObjectNamespace<VersusRoom>;
+  STATS: DurableObjectNamespace<FourSStats>;
+  /** 사용 기록 보기 비밀번호 (오상플레이 리포트 서버의 KEY_4S와 같은 값) */
+  STATS_KEY?: string;
   ALLOWED_ORIGINS?: string;
   /** 겨울 테마: auto(날짜로, 기본) · on · off */
   WINTER_MODE?: string;
@@ -240,6 +245,35 @@ function connectVersusRoom(request: Request, env: Env, code: string, url: URL): 
   return stub.fetch(`https://room/ws${url.search}`, request);
 }
 
+const statsStub = (env: Env) => env.STATS.get(env.STATS.idFromName('all'));
+
+/** 사용 기록 받기 (익명, 날짜별 횟수만). */
+async function ingestEvents(request: Request, env: Env): Promise<Response> {
+  const origin = request.headers.get('Origin');
+  if (origin && !isAllowedOrigin(origin, env)) throw new HttpError(403, '허용되지 않은 주소예요');
+  const text = await request.text();
+  if (text.length > 16_000) throw new HttpError(413, '너무 커요');
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    throw new HttpError(400, '요청 형식이 올바르지 않아요');
+  }
+  const batch = parseBatch(body);
+  if (!batch) throw new HttpError(400, '요청 형식이 올바르지 않아요');
+  if (batch.events.length) await statsStub(env).ingest(batch, Date.now());
+  return json({ ok: true });
+}
+
+/** 기록 보기 (비밀번호 필요). 오상플레이 리포트 서버가 서비스 바인딩으로 부른다. */
+async function readStats(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.STATS_KEY) throw new HttpError(503, '기록 보기가 아직 준비되지 않았어요');
+  const auth = request.headers.get('Authorization') ?? '';
+  if (auth !== `Bearer ${env.STATS_KEY}`) throw new HttpError(401, '비밀번호가 맞지 않아요');
+  const days = Math.min(90, Math.max(1, Number(url.searchParams.get('days')) || 14));
+  return json(await statsStub(env).read(days, Date.now()));
+}
+
 async function route(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   url.pathname = stripPathPrefix(url.pathname);
@@ -249,6 +283,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       return json({ ok: true });
     case 'GET /api/season':
       return json(currentSeason(new Date(), env.WINTER_MODE));
+    case 'POST /api/events':
+      return ingestEvents(request, env);
+    case 'GET /api/stats':
+      return readStats(request, env, url);
     case 'POST /api/solo/start':
       return startSolo(env);
     case 'POST /api/solo/guess':

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'analytics/analytics.dart';
 import 'api/four_s_api.dart';
 import 'invite_link.dart';
 import 'screens/home_screen.dart';
@@ -39,6 +40,9 @@ class _FourSAppState extends State<FourSApp> {
   void initState() {
     super.initState();
     _links = widget.inviteLinks?.listen(_onInviteLink);
+    // 사용 기록(익명)은 실제 앱에서만 남긴다.
+    final api = _api;
+    if (widget.seasonal && api != null) Analytics.instance.start(api);
   }
 
   @override

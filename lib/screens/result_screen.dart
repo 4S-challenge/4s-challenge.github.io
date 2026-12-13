@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
 import '../theme/app_theme.dart';
@@ -48,6 +49,7 @@ class ResultScreen extends StatelessWidget {
 
   /// 결과 공유: 기기 공유 창, 없으면 복사.
   Future<void> _share(BuildContext context) async {
+    Analytics.instance.track('share', mode: 'solo');
     final outcome = await linkSharer.share(
       title: '4S 챌린지 - 숫자야구',
       text: summary.shareMessage,
@@ -242,6 +244,7 @@ class _RankingFormState extends State<RankingForm> {
     try {
       final entry =
           await widget.api.submitRanking(widget.gameId, _controller.text);
+      Analytics.instance.track('rank_submit', mode: 'solo');
       if (!mounted) return;
       setState(() => _registered = entry);
     } on ApiException catch (e) {

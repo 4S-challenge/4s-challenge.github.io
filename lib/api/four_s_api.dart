@@ -133,6 +133,11 @@ class FourSApi {
     );
   }
 
+  /// 사용 기록(익명) 보내기. [Analytics]가 쓴다.
+  Future<void> sendEvents(Map<String, Object?> batch) async {
+    await _send('POST', '/api/events', body: batch);
+  }
+
   /// 지금 겨울 테마(눈 내리기 등)를 켤 기간인지 서버에 묻는다.
   Future<bool> winterSeason() async {
     final data = await _send('GET', '/api/season');

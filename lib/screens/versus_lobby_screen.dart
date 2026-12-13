@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
@@ -83,6 +84,7 @@ class _VersusLobbyScreenState extends State<VersusLobbyScreen> {
     }
     if (!mounted) return;
     if (peek == null || !peek.full) {
+      Analytics.instance.track('versus_room', mode: 'versus', k: code == widget.initialCode ? 'link' : 'join');
       _enter(code);
       return;
     }
@@ -102,6 +104,7 @@ class _VersusLobbyScreenState extends State<VersusLobbyScreen> {
     });
     try {
       final code = await api.createRoom();
+      Analytics.instance.track('versus_room', mode: 'versus', k: 'create');
       if (!mounted) return;
       _enter(code);
     } on ApiException catch (e) {

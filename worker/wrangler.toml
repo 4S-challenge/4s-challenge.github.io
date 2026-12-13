@@ -28,9 +28,18 @@ migrations_dir = "migrations"
 name = "VERSUS"
 class_name = "VersusRoom"
 
+# 사용 기록(익명, 날짜별 횟수): 하나만 둔다
+[[durable_objects.bindings]]
+name = "STATS"
+class_name = "FourSStats"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["VersusRoom"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["FourSStats"]
 
 [vars]
 # 겨울 테마(눈 내리기 등): auto면 한국 시간 12월~2월에만 켜진다. 급히 바꿀 때만 on/off로.
