@@ -6,6 +6,7 @@ import '../api/four_s_api.dart';
 import '../game/game_logic.dart';
 import '../game/solo_game.dart';
 import '../game/solo_save.dart';
+import '../settings/game_fx.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/history.dart';
@@ -153,7 +154,12 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   }
 
   Future<void> _submit() async {
+    if (!_game.canSubmit) return;
+    GameFx.instance
+      ..play(Sfx.throwBall)
+      ..buzz(Buzz.light);
     final result = await _game.submit();
+    if (result != null) GameFx.instance.result(result);
     if (!mounted) return;
     if (result == null) {
       final error = _game.error;
@@ -499,7 +505,10 @@ class _Keypad extends StatelessWidget {
                 child: _DigitKey(
                   digit: digits[i],
                   enabled: enabled && !game.isUsed(digits[i]),
-                  onPressed: () => game.press(digits[i]),
+                  onPressed: () {
+                    game.press(digits[i]);
+                    GameFx.instance.play(Sfx.tap);
+                  },
                 ),
               ),
             ],

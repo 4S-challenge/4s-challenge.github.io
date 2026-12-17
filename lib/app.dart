@@ -6,6 +6,7 @@ import 'analytics/analytics.dart';
 import 'api/four_s_api.dart';
 import 'invite_link.dart';
 import 'screens/home_screen.dart';
+import 'settings/game_fx.dart';
 import 'screens/versus_lobby_screen.dart';
 import 'theme/app_theme.dart';
 import 'winter/winter_controller.dart';
@@ -43,6 +44,7 @@ class _FourSAppState extends State<FourSApp> {
     // 사용 기록(익명)은 실제 앱에서만 남긴다.
     final api = _api;
     if (widget.seasonal && api != null) Analytics.instance.start(api);
+    if (widget.seasonal) GameFx.instance.start();
   }
 
   @override

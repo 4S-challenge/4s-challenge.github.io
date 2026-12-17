@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../analytics/analytics.dart';
 import '../screens/home_screen.dart' show privacyPolicyUrl;
+import '../settings/game_fx.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import 'winter_controller.dart';
@@ -155,6 +156,38 @@ class _SettingsSheet extends StatelessWidget {
               ),
               const Divider(color: AppColors.line, height: 1),
             ],
+            ListenableBuilder(
+              listenable: GameFx.instance,
+              builder: (context, _) {
+                final fx = GameFx.instance;
+                return Column(
+                  children: [
+                    SwitchListTile(
+                      key: const Key('settings-sound'),
+                      title: const Text('효과음', style: TextStyle(fontWeight: FontWeight.w700)),
+                      subtitle: const Text('던지기, 결과, 정답, 내 차례 소리', style: TextStyle(color: AppColors.muted)),
+                      value: fx.sound,
+                      onChanged: (v) {
+                        fx.setSound(v);
+                        if (v) fx.play(Sfx.strike);
+                      },
+                    ),
+                    if (!kIsWeb)
+                      SwitchListTile(
+                        key: const Key('settings-vibrate'),
+                        title: const Text('진동', style: TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: const Text('던지기, 정답, 내 차례, 남은 10초', style: TextStyle(color: AppColors.muted)),
+                        value: fx.vibrate,
+                        onChanged: (v) {
+                          fx.setVibrate(v);
+                          if (v) fx.buzz(Buzz.medium);
+                        },
+                      ),
+                  ],
+                );
+              },
+            ),
+            const Divider(color: AppColors.line, height: 1),
             ListTile(
               leading: const Icon(Icons.help_outline, color: AppColors.chalk),
               title: const Text('게임 규칙'),

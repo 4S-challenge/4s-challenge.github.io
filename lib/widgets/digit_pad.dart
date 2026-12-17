@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/game_logic.dart';
+import '../settings/game_fx.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
@@ -100,7 +101,10 @@ class DigitPad extends StatelessWidget {
                   key: Key('vkey-${digits[i]}'),
                   height: keyHeight,
                   onPressed: enabled && !entry.isUsed(digits[i])
-                      ? () => entry.press(digits[i])
+                      ? () {
+                          entry.press(digits[i]);
+                          GameFx.instance.play(Sfx.tap);
+                        }
                       : null,
                   child: Text(
                     digits[i],

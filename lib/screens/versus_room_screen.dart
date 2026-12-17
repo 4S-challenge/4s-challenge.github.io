@@ -6,9 +6,10 @@ import 'package:flutter/services.dart';
 import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
+import '../settings/game_fx.dart';
+import '../share/link_sharer.dart';
 import '../theme/app_theme.dart';
 import '../versus/versus_models.dart';
-import '../share/link_sharer.dart';
 import '../versus/versus_session.dart';
 import '../widgets/common.dart';
 import '../widgets/digit_pad.dart';
@@ -131,6 +132,15 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
   /// 사용 기록: 관전 시작, 대결 시작·끝과 결과.
   void _trackPhase(VersusSnapshot snap, {required bool newRound}) {
     final a = Analytics.instance;
+    if (snap.phase == VersusPhase.finished && _seenPhase == VersusPhase.playing) {
+      if (snap.spectating || snap.iWon) {
+        GameFx.instance
+          ..play(Sfx.win)
+          ..buzz(Buzz.heavy);
+      } else {
+        GameFx.instance.play(Sfx.lose);
+      }
+    }
     if (snap.spectating) {
       if (!_trackedWatch) a.track('watch', mode: 'versus');
       _trackedWatch = true;
@@ -164,6 +174,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     final sameGame =
         !newRound && _seenPhase == VersusPhase.playing && snap.phase == VersusPhase.playing;
     if (sameGame && myGuesses > _seenMyGuesses) {
+      if (!snap.me.guesses.last.result.isWin) GameFx.instance.result(snap.me.guesses.last.result);
       _showFlash(_Flash(
         record: snap.me.guesses.last,
         name: snap.me.name,
@@ -171,6 +182,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
         label: snap.spectating ? '' : '나',
       ));
     } else if (sameGame && oppGuesses.length > _seenOppGuesses) {
+      if (!oppGuesses.last.result.isWin) GameFx.instance.result(oppGuesses.last.result);
       _showFlash(_Flash(
         record: oppGuesses.last,
         name: snap.opponent?.name ?? '상대',
@@ -188,7 +200,9 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
       // 내 차례가 됐다: 진동, 알림 흔들기, 내 추리 기록으로 돌아오기.
       _turnAlerts++;
       _showOpponentGuesses = false;
-      HapticFeedback.heavyImpact();
+      GameFx.instance
+        ..play(Sfx.turn)
+        ..buzz(Buzz.heavy);
     }
     if (myTurn != _wasMyTurn) _setWindowTitle(myTurn: myTurn);
     _wasMyTurn = myTurn;
@@ -254,11 +268,9 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     final seconds = (remaining.inMilliseconds / 1000).ceil();
     if (seconds > 10 || seconds <= 0 || seconds == _lastBuzzSecond) return;
     _lastBuzzSecond = seconds;
-    if (seconds <= 3) {
-      HapticFeedback.mediumImpact();
-    } else {
-      HapticFeedback.lightImpact();
-    }
+    GameFx.instance
+      ..play(Sfx.tick)
+      ..buzz(seconds <= 3 ? Buzz.medium : Buzz.light);
   }
 
   /// 웹에서는 브라우저 탭 제목에도 내 차례를 띄운다 (다른 탭을 보고 있어도 알 수 있게).
@@ -278,7 +290,12 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
       case VersusPhase.setting:
         if (snap.me.secret == null) _s.setSecret(_entry.value);
       case VersusPhase.playing:
-        if (snap.myTurn) _s.guess(_entry.value);
+        if (snap.myTurn) {
+          GameFx.instance
+            ..play(Sfx.throwBall)
+            ..buzz(Buzz.light);
+          _s.guess(_entry.value);
+        }
       default:
         break;
     }
