@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../game/game_logic.dart';
 
-/// 효과음 종류. 파일은 assets/sounds/<name>.wav (tool/make_sounds.py로 만든다).
+/// 효과음 종류. 파일은 assets/sounds/ 아래 같은 이름의 .wav (tool/make_sounds.py로 만든다).
 enum Sfx { tap, throwBall, strike, ball, out, win, lose, turn, tick }
 
 extension on Sfx {
