@@ -6,7 +6,7 @@ import '../widgets/common.dart';
 import '../winter/snow.dart';
 import '../winter/winter_controls.dart';
 import 'ranking_screen.dart';
-import 'solo_play_screen.dart';
+import 'solo_resume_sheet.dart';
 import 'versus_lobby_screen.dart';
 
 /// 스토어 등록에도 쓰는 개인정보처리방침 주소.
@@ -137,9 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   BigButton(
                     label: '혼자 하기',
                     icon: Icons.person_outline,
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute<void>(builder: (_) => const SoloPlayScreen()),
-                    ),
+                    onPressed: () => openSolo(context),
                   ),
                   const SizedBox(height: 12),
                   BigButton(

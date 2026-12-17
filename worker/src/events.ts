@@ -9,6 +9,7 @@ export const EVENTS = [
   'game_end', // 게임 끝 (mode: solo/versus, k: 걸린 시간 구간)
   'session_game', // 한 번 켜서 끝낸 n번째 판 (k: n, 10 이상은 10)
   'solo_tries', // 혼자 하기를 몇 번 만에 맞혔나 (k: 1~15, 15는 15번 이상)
+  'solo_restart', // 혼자 하기 중간에 새로 시작 (k: 그때까지 던진 횟수)
   'rank_submit', // 혼자 하기 랭킹에 이니셜 등록
   'versus_room', // 대결 방에 들어감 (k: create/join/link)
   'versus_result', // 대결 결과 (k: win/lose)
