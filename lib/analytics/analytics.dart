@@ -91,11 +91,11 @@ class Analytics {
     }
   }
 
-  /// 게임 시작 (mode: solo/versus).
-  void gameStarted(String mode) {
+  /// 게임 시작 (mode: solo/versus). 이어서 한 판이면 [k]에 resume.
+  void gameStarted(String mode, {String? k}) {
     if (!_on) return;
     _startedAt[mode] = DateTime.now();
-    track('game_start', mode: mode);
+    track('game_start', mode: mode, k: k);
   }
 
   /// 게임 끝. 걸린 시간 구간과, 이번 실행에서 몇 번째로 끝낸 판인지 남긴다.

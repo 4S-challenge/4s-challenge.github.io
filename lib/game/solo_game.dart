@@ -35,6 +35,18 @@ class SoloGame extends ChangeNotifier {
     }
   }
 
+  /// 저장해 둔 판을 이어서 한다. [api]가 없으면 서버 판이라도 더 던질 수 없으니 오프라인 판만 넘긴다.
+  SoloGame.resume(SoloSnapshot saved, {FourSApi? api, DateTime Function()? clock})
+      : _api = api,
+        _random = null,
+        _clock = clock ?? DateTime.now {
+    _gameId = saved.gameId;
+    _secret = saved.secret;
+    _startedAt = saved.startedAt;
+    _history.addAll(saved.history);
+    _phase = SoloPhase.playing;
+  }
+
   final FourSApi? _api;
   final Random? _random;
   final DateTime Function() _clock;
@@ -115,6 +127,12 @@ class SoloGame extends ChangeNotifier {
 
   bool isUsed(String digit) => _input.contains(digit);
 
+  /// 이어하기용으로 저장할 내용. 아직 시작 전이거나, 한 번도 안 던졌거나, 이미 맞혔으면 `null`.
+  SoloSnapshot? snapshot() {
+    if (!isPlaying || _history.isEmpty) return null;
+    return SoloSnapshot(gameId: _gameId, secret: _secret, startedAt: _startedAt, history: history);
+  }
+
   /// 키패드 숫자 입력. 이미 쓴 숫자이거나 칸이 다 찼으면 무시한다.
   void press(String digit) {
     if (!isPlaying || _busy) return;
@@ -155,8 +173,12 @@ class SoloGame extends ChangeNotifier {
         return null;
       }
       _busy = false;
-    } else {
+    } else if (_secret != null) {
       result = NumberBaseball.judge(_secret!, guess);
+    } else {
+      _error = '서버에 연결할 수 없어요';
+      notifyListeners();
+      return null;
     }
 
     _history.add(GuessRecord(guess: guess, result: result));
@@ -167,5 +189,63 @@ class SoloGame extends ChangeNotifier {
     }
     notifyListeners();
     return result;
+  }
+}
+
+
+/// 이어하기용으로 저장한 혼자 하기 한 판.
+class SoloSnapshot {
+  const SoloSnapshot({
+    this.gameId,
+    this.secret,
+    required this.startedAt,
+    required this.history,
+  });
+
+  /// 서버 판이면 게임 ID.
+  final String? gameId;
+
+  /// 오프라인 판이면 비밀 숫자 (기기 안에만 저장).
+  final String? secret;
+  final DateTime startedAt;
+  final List<GuessRecord> history;
+
+  int get tries => history.length;
+
+  Map<String, Object?> toJson() => {
+        'v': 1,
+        if (gameId != null) 'gameId': gameId,
+        if (secret != null) 'secret': secret,
+        'startedAt': startedAt.millisecondsSinceEpoch,
+        'history': [
+          for (final h in history) [h.guess, h.result.strikes, h.result.balls],
+        ],
+      };
+
+  /// 형식이 맞지 않으면 `null`.
+  static SoloSnapshot? fromJson(Object? json) {
+    if (json is! Map || json['v'] != 1) return null;
+    final gameId = json['gameId'];
+    final secret = json['secret'];
+    final started = json['startedAt'];
+    final raw = json['history'];
+    if (started is! int || raw is! List || raw.isEmpty) return null;
+    if (gameId is! String && secret is! String) return null;
+    if (secret is String && NumberBaseball.validate(secret) != null) return null;
+    final history = <GuessRecord>[];
+    for (final row in raw) {
+      if (row is! List || row.length != 3) return null;
+      final [guess, strikes, balls] = row;
+      if (guess is! String || strikes is! int || balls is! int) return null;
+      if (NumberBaseball.validate(guess) != null) return null;
+      history.add(GuessRecord(guess: guess, result: GuessResult(strikes: strikes, balls: balls)));
+    }
+    if (history.any((h) => h.result.isWin)) return null;
+    return SoloSnapshot(
+      gameId: gameId is String ? gameId : null,
+      secret: secret is String ? secret : null,
+      startedAt: DateTime.fromMillisecondsSinceEpoch(started),
+      history: history,
+    );
   }
 }

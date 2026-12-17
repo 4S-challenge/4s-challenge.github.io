@@ -5,6 +5,7 @@ import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/game_logic.dart';
 import '../game/solo_game.dart';
+import '../game/solo_save.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/history.dart';
@@ -15,17 +16,26 @@ import 'result_screen.dart';
 
 /// 혼자 하기: 숨겨진 네 자리 숫자를 맞힐 때까지 던진다.
 class SoloPlayScreen extends StatefulWidget {
-  const SoloPlayScreen({super.key, this.game});
+  const SoloPlayScreen({super.key, this.game, this.resume, this.store});
 
   /// 테스트처럼 게임을 미리 만들어 넘기고 싶을 때 쓴다.
   final SoloGame? game;
+
+  /// 이어서 할 판 (홈에서 "이어서 하기"를 골랐을 때).
+  final SoloSnapshot? resume;
+
+  /// 이어하기 저장소. 없으면 기기 저장소를 쓴다.
+  final SoloSaveStore? store;
 
   @override
   State<SoloPlayScreen> createState() => _SoloPlayScreenState();
 }
 
 class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProviderStateMixin {
-  SoloGame? _ownGame;
+  SoloGame? _current;
+  bool _owns = false;
+  int _savedTries = 0;
+  late final SoloSaveStore _store = widget.store ?? SoloSaveStore();
   final _scroll = ScrollController();
   final _focus = FocusNode(debugLabel: 'solo-keyboard');
   bool _navigated = false;
@@ -38,7 +48,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   bool _still = false;
   Offset _burstOrigin = Offset.zero;
 
-  SoloGame get _game => widget.game ?? _ownGame!;
+  SoloGame get _game => _current!;
 
   @override
   void initState() {
@@ -49,15 +59,96 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (widget.game == null && _ownGame == null) {
-      _ownGame = SoloGame(api: ApiScope.of(context))..start();
-      Analytics.instance.gameStarted('solo');
+    if (_current != null) return;
+    final given = widget.game;
+    final resume = widget.resume;
+    if (given != null) {
+      _use(given, owns: false);
+    } else if (resume != null) {
+      _use(SoloGame.resume(resume, api: ApiScope.of(context)), owns: true);
+      _savedTries = resume.tries;
+      Analytics.instance.gameStarted('solo', k: 'resume');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(
+            content: Text('${resume.tries + 1}회째부터 이어서 해요 · 걸린 시간은 처음 시작한 때부터 이어서 재요'),
+          ));
+      });
+    } else {
+      _startNew();
     }
+  }
+
+  void _use(SoloGame game, {required bool owns}) {
+    _current?.removeListener(_persist);
+    if (_owns) _current?.dispose();
+    _current = game;
+    _owns = owns;
+    game.addListener(_persist);
+  }
+
+  void _startNew() {
+    _use(SoloGame(api: ApiScope.of(context))..start(), owns: true);
+    _savedTries = 0;
+    Analytics.instance.gameStarted('solo');
+  }
+
+  /// 던질 때마다 이어하기용으로 저장하고, 맞히면 지운다.
+  void _persist() {
+    final game = _game;
+    if (game.isWon) {
+      if (_savedTries != -1) _store.clear();
+      _savedTries = -1;
+      return;
+    }
+    final snap = game.snapshot();
+    if (snap == null || snap.tries == _savedTries) return;
+    _savedTries = snap.tries;
+    _store.save(snap);
+  }
+
+  /// 오른쪽 위 ↻: 지금 판을 버리고 새 숫자로. 던진 게 있으면 먼저 묻는다.
+  Future<void> _restart() async {
+    if (!_game.isPlaying || _game.busy || _celebrating) return;
+    if (_game.tries > 0) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          key: const Key('restart-dialog'),
+          backgroundColor: AppColors.panel,
+          title: const Text('새로 시작할까요?'),
+          content: Text(
+            '지금 판은 그만두고 새 숫자로 시작해요. ${_game.tries}번 던진 기록은 사라져요.',
+            style: const TextStyle(color: AppColors.muted, height: 1.5),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('계속하기', style: TextStyle(color: AppColors.chalk)),
+            ),
+            FilledButton(
+              key: const Key('restart-confirm'),
+              onPressed: () => Navigator.of(context).pop(true),
+              style: FilledButton.styleFrom(backgroundColor: AppColors.strike, foregroundColor: AppColors.onStrike),
+              child: const Text('새로 시작'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true || !mounted) return;
+    }
+    await _store.clear();
+    if (!mounted) return;
+    Analytics.instance.track('solo_restart', mode: 'solo', k: _game.tries);
+    setState(_startNew);
   }
 
   @override
   void dispose() {
-    _ownGame?.dispose();
+    _current?.removeListener(_persist);
+    if (_owns) _current?.dispose();
     _celebration.dispose();
     _scroll.dispose();
     _focus.dispose();
@@ -174,7 +265,10 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _Header(tries: _game.tries),
+                    _Header(
+                      tries: _game.tries,
+                      onRestart: _game.isPlaying && !_celebrating ? _restart : null,
+                    ),
                     if (!_game.isOnline && _game.phase != SoloPhase.starting)
                       _OfflineNote(fellBack: _game.fellBackOffline),
                     const SizedBox(height: 12),
@@ -214,9 +308,12 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.tries});
+  const _Header({required this.tries, this.onRestart});
 
   final int tries;
+
+  /// 새로 시작 (↻). 시작 중이거나 맞힌 뒤에는 `null`.
+  final VoidCallback? onRestart;
 
   @override
   Widget build(BuildContext context) {
@@ -246,6 +343,14 @@ class _Header extends StatelessWidget {
               const TextStyle(fontSize: 14, color: AppColors.muted),
             ),
           ),
+        ),
+        IconButton(
+          key: const Key('solo-restart'),
+          tooltip: '새로 시작',
+          onPressed: onRestart,
+          icon: const Icon(Icons.restart_alt, size: 22),
+          color: AppColors.chalk,
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 48),
         ),
         const GameSnowButton(),
       ],

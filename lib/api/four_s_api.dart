@@ -221,6 +221,10 @@ class ApiScope extends InheritedWidget {
   static FourSApi? of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<ApiScope>()?.api;
 
+  /// 버튼 콜백처럼 build 밖에서 읽을 때.
+  static FourSApi? read(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<ApiScope>()?.api;
+
   @override
   bool updateShouldNotify(ApiScope oldWidget) => oldWidget.api != api;
 }
