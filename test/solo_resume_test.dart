@@ -115,6 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('2회'), findsOneWidget);
       expect(find.text('1234'), findsOneWidget);
+      expect(find.byKey(const Key('solo-resumed-note')), findsOneWidget);
       // 이어서 맞히면 저장한 판이 지워진다.
       await throwGuess(tester, '4725');
       await tester.pump(const Duration(seconds: 1));

@@ -35,6 +35,9 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   SoloGame? _current;
   bool _owns = false;
   int _savedTries = 0;
+
+  /// 이어서 시작한 판이면 그때의 던진 횟수. 다음 추리를 던지기 전까지 안내 줄을 보여준다.
+  int? _resumedAt;
   late final SoloSaveStore _store = widget.store ?? SoloSaveStore();
   final _scroll = ScrollController();
   final _focus = FocusNode(debugLabel: 'solo-keyboard');
@@ -68,14 +71,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
       _use(SoloGame.resume(resume, api: ApiScope.of(context)), owns: true);
       _savedTries = resume.tries;
       Analytics.instance.gameStarted('solo', k: 'resume');
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(
-            content: Text('${resume.tries + 1}회째부터 이어서 해요 · 걸린 시간은 처음 시작한 때부터 이어서 재요'),
-          ));
-      });
+      _resumedAt = resume.tries;
     } else {
       _startNew();
     }
@@ -92,6 +88,7 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
   void _startNew() {
     _use(SoloGame(api: ApiScope.of(context))..start(), owns: true);
     _savedTries = 0;
+    _resumedAt = null;
     Analytics.instance.gameStarted('solo');
   }
 
@@ -269,7 +266,17 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
                       tries: _game.tries,
                       onRestart: _game.isPlaying && !_celebrating ? _restart : null,
                     ),
-                    if (!_game.isOnline && _game.phase != SoloPhase.starting)
+                    if (_resumedAt != null && _game.tries == _resumedAt)
+                      Padding(
+                        key: const Key('solo-resumed-note'),
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          '${_game.tries + 1}회째부터 이어서 해요 · 걸린 시간은 처음 시작한 때부터 재요',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(fontSize: 12, color: AppColors.strike),
+                        ),
+                      )
+                    else if (!_game.isOnline && _game.phase != SoloPhase.starting)
                       _OfflineNote(fellBack: _game.fellBackOffline),
                     const SizedBox(height: 12),
                     Expanded(
