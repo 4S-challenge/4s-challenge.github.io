@@ -33,6 +33,7 @@
 - `tool/make_pogl_build.py`가 다듬는다: `<html data-pogl-room="auto">`, `<base>` 제거(상대 주소), CanvasKit을 CDN 대신 같이 올린 `canvaskit/`에서 읽기, 서비스 워커 끔, 안 쓰는 렌더러·디버그 심볼·사이트 전용 파일 삭제, `pogl/pogl.json`·`pogl/pogl-ready.js` 복사.
 - `pogl-ready.js`: Flutter 첫 화면이 그려지면 Pogl에 플레이 영역 등록 + "플레이 가능" 알림 (안 하면 Pogl이 로딩 화면을 10초 띄움).
 - Pogl은 게임을 iframe(srcdoc) 안에서 열어 `history.replaceState`가 오류가 나므로, Pogl 빌드는 `setUrlStrategy(null)`로 주소를 건드리지 않는다 (`lib/main.dart`).
+- Flutter(CanvasKit)는 캔버스를 `flt-glass-pane`의 shadow DOM 안에 그려서, Pogl 자동 검사가 "화면에 그려진 것이 없음"으로 본다. Pogl 빌드는 접근성 정보(`ensureSemantics`)를 항상 켜서 버튼·글자가 페이지에 실제 요소로 생기게 하고, `pogl-ready.js`는 shadow DOM 안의 실제 캔버스를 등록한다.
 - Pogl 자동 검사는 `http://127.0.0.1:<포트>`에서 게임을 연다. 서버 `ALLOWED_ORIGINS`에 `http://127.0.0.1`을 넣어 둔 이유.
 
 ## 올리기 (Pogl MCP)
