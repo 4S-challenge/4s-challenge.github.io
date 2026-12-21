@@ -254,7 +254,7 @@ jobs:
 
       # Pogl(pogl.com)에 올릴 웹 빌드. 기존 웹(build/web)과 따로 build/pogl에 만든다.
       # POGL=true: 오상플레이 사이트로 나가는 링크를 숨기고 대결 초대는 방 코드만 (lib/pogl.dart).
-      # 업로드 조건: <html data-pogl-room="auto">, 폴더 맨 위 index.html + pogl.json (pogl.json은 업로드할 때 Pogl MCP 안내대로 넣는다).
+      # 업로드 조건: <html data-pogl-room="auto">, 폴더 맨 위 index.html + pogl.json (tool/make_pogl_build.py가 맞춘다).
       - name: Build web for Pogl
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || needs.deploy-worker.outputs.url }}
@@ -266,13 +266,8 @@ jobs:
           fi
           flutter build web --release --base-href / --output build/pogl \
             --dart-define=API_BASE_URL="$API_BASE_URL" --dart-define=POGL=true
-          # Pogl은 g-<id>.poglusercontent.com에서 실행한다. 경로가 바뀌어도 되도록 <base>를 빼서 상대 주소로 읽게 하고,
-          # Pogl 방 표시를 붙인다.
-          sed -i -e '/<base href=/d' -e 's/<html lang="ko">/<html lang="ko" data-pogl-room="auto">/' build/pogl/index.html
-          grep -q 'data-pogl-room="auto"' build/pogl/index.html
-          # 오상플레이 사이트 전용 파일은 뺀다.
-          rm -f build/pogl/app-ads.txt build/pogl/privacy.html build/pogl/support.html build/pogl/terms.html build/pogl/CNAME
-          du -sh build/pogl
+          # index.html·flutter_bootstrap.js 다듬기, 안 쓰는 파일 삭제, pogl.json·pogl-ready.js 넣기
+          python3 tool/make_pogl_build.py build/pogl
 
       - name: Upload Pogl build
         uses: actions/upload-artifact@v4

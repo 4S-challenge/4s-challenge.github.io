@@ -46,4 +46,5 @@ new_sqlite_classes = ["FourSStats"]
 WINTER_MODE = "auto"
 # 랭킹 API를 호출할 수 있는 웹 출처. 앱(네이티브)은 Origin 헤더가 없어 영향 없음.
 # https://*.poglusercontent.com: Pogl에 올린 버전 (게임마다 g-<id>.poglusercontent.com에서 실행)
-ALLOWED_ORIGINS = "https://4s-challenge.ohsangplay.com,https://4s-challenge.github.io,http://localhost,https://*.poglusercontent.com"
+# http://127.0.0.1: 로컬 개발과 Pogl 자동 검사(127.0.0.1:포트에서 게임을 연다)
+ALLOWED_ORIGINS = "https://4s-challenge.ohsangplay.com,https://4s-challenge.github.io,http://localhost,http://127.0.0.1,https://*.poglusercontent.com"
