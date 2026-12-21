@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isAllowedOrigin, rankingSource } from '../src/origins';
 
 const LIST =
-  'https://4s-challenge.ohsangplay.com,https://4s-challenge.github.io,http://localhost,https://*.poglusercontent.com';
+  'https://4s-challenge.ohsangplay.com,https://4s-challenge.github.io,http://localhost,http://127.0.0.1,https://*.poglusercontent.com';
 
 describe('허용 출처', () => {
   it('기존 출처는 그대로 통과한다', () => {
@@ -10,6 +10,14 @@ describe('허용 출처', () => {
     expect(isAllowedOrigin('https://4s-challenge.github.io', LIST)).toBe(true);
     expect(isAllowedOrigin('http://localhost', LIST)).toBe(true);
     expect(isAllowedOrigin('http://localhost:4321', LIST)).toBe(true);
+  });
+
+  it('127.0.0.1:포트를 통과시킨다 (로컬 개발, Pogl 자동 검사)', () => {
+    expect(isAllowedOrigin('http://127.0.0.1', LIST)).toBe(true);
+    expect(isAllowedOrigin('http://127.0.0.1:45895', LIST)).toBe(true);
+    expect(isAllowedOrigin('http://127.0.0.1.evil.com', LIST)).toBe(false);
+    expect(isAllowedOrigin('http://127.0.0.1:80.evil.com', LIST)).toBe(false);
+    expect(isAllowedOrigin('http://localhost.evil.com', LIST)).toBe(false);
   });
 
   it('Pogl 게임 주소(g-<id>.poglusercontent.com)를 통과시킨다', () => {

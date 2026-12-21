@@ -30,9 +30,10 @@
 - **`pogl-dist` 브랜치**: 빌드 결과만 있는 브랜치 (매번 덮어씀). `git clone -b pogl-dist --depth 1 …`으로 받아 그대로 올린다.
 - GitHub **Actions → CI & Deploy → Artifacts**의 `pogl-web-<번호>` (30일 보관).
 
-- `index.html`의 `<html>`에 `data-pogl-room="auto"`가 붙어 있고, `<base>`는 빠져 있다 (상대 주소).
-- 오상플레이 사이트 전용 파일(`privacy.html`, `support.html`, `terms.html`, `app-ads.txt`)은 뺐다.
-- **`pogl.json`은 들어 있지 않다.** Pogl MCP의 `get_started`가 알려주는 형식대로 폴더 맨 위에 넣고 올린다.
+- `tool/make_pogl_build.py`가 다듬는다: `<html data-pogl-room="auto">`, `<base>` 제거(상대 주소), CanvasKit을 CDN 대신 같이 올린 `canvaskit/`에서 읽기, 서비스 워커 끔, 안 쓰는 렌더러·디버그 심볼·사이트 전용 파일 삭제, `pogl/pogl.json`·`pogl/pogl-ready.js` 복사.
+- `pogl-ready.js`: Flutter 첫 화면이 그려지면 Pogl에 플레이 영역 등록 + "플레이 가능" 알림 (안 하면 Pogl이 로딩 화면을 10초 띄움).
+- Pogl은 게임을 iframe(srcdoc) 안에서 열어 `history.replaceState`가 오류가 나므로, Pogl 빌드는 `setUrlStrategy(null)`로 주소를 건드리지 않는다 (`lib/main.dart`).
+- Pogl 자동 검사는 `http://127.0.0.1:<포트>`에서 게임을 연다. 서버 `ALLOWED_ORIGINS`에 `http://127.0.0.1`을 넣어 둔 이유.
 
 ## 올리기 (Pogl MCP)
 
@@ -50,3 +51,8 @@ MCP 업로드·업데이트는 AI 크레딧을 쓰지 않는다 (Pogl 개발자 
 - 업로드 조건·제한: https://pogl.com/ko/developers/upload (파일당 50MB, 전체 500MB, 첫 화면 10MB·JS 5MB 넘으면 경고만)
 - 지원 안 됨: WebRTC P2P, 직접 마이크, 팝업·새 창(팝업 로그인 포함)
 - 나중에 해볼 것: 초대는 `pogl.shell.invite()`(Pogl 초대 시트)로 바꿀 수 있다.
+
+## Pogl 게임
+
+- gameId: `bf4cd381-575e-4fe2-8a99-b9a45ea4d3f4` (스튜디오 https://pogl.com/experiences/bf4cd381-575e-4fe2-8a99-b9a45ea4d3f4). 업데이트는 항상 이 gameId로.
+- 파일은 `upload_files`에서 `pogl:large-file`로 보내고, 받은 PUT 주소로 올린 뒤 같은 요청을 다시 보낸다.

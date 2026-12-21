@@ -3,7 +3,7 @@
  *
  * ALLOWED_ORIGINS는 쉼표로 이은 목록이다. 항목 모양은 세 가지:
  * - `https://4s-challenge.ohsangplay.com` : 정확히 같은 출처만
- * - `http://localhost` : 포트가 붙은 localhost도 (개발용)
+ * - `http://localhost`, `http://127.0.0.1` : 포트가 붙은 것도 (개발용, Pogl 자동 검사도 127.0.0.1:포트에서 연다)
  * - `https://*.poglusercontent.com` : 그 도메인의 하위 도메인 한 칸 (Pogl은 게임마다 g-<id>.poglusercontent.com)
  */
 export function isAllowedOrigin(origin: string, allowedList: string | undefined): boolean {
@@ -14,9 +14,13 @@ export function isAllowedOrigin(origin: string, allowedList: string | undefined)
   return allowed.some((entry) => matchesEntry(origin, entry));
 }
 
+const LOCAL_ENTRY = /^https?:\/\/(localhost|127\.0\.0\.1)$/;
+
 function matchesEntry(origin: string, entry: string): boolean {
   if (origin === entry) return true;
-  if (entry.endsWith('://localhost') && origin.startsWith(`${entry}:`)) return true;
+  if (LOCAL_ENTRY.test(entry) && origin.startsWith(`${entry}:`) && /^\d+$/.test(origin.slice(entry.length + 1))) {
+    return true;
+  }
 
   const wildcard = /^(https?):\/\/\*\.([a-z0-9.-]+)$/i.exec(entry);
   if (!wildcard) return false;
