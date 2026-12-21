@@ -25,7 +25,10 @@
 
 ## 빌드 받기
 
-`main`에 머지되면 GitHub **Actions → CI & Deploy → Artifacts**에 `pogl-web-<번호>`가 올라간다. 압축을 풀면 Pogl에 올릴 폴더다.
+`main`에 머지되면 두 곳에 올라간다.
+
+- **`pogl-dist` 브랜치**: 빌드 결과만 있는 브랜치 (매번 덮어씀). `git clone -b pogl-dist --depth 1 …`으로 받아 그대로 올린다.
+- GitHub **Actions → CI & Deploy → Artifacts**의 `pogl-web-<번호>` (30일 보관).
 
 - `index.html`의 `<html>`에 `data-pogl-room="auto"`가 붙어 있고, `<base>`는 빠져 있다 (상대 주소).
 - 오상플레이 사이트 전용 파일(`privacy.html`, `support.html`, `terms.html`, `app-ads.txt`)은 뺐다.

@@ -281,6 +281,30 @@ jobs:
           path: build/pogl
           retention-days: 30
 
+  # Pogl 빌드를 pogl-dist 브랜치에도 올린다 (main에서만). 아티팩트를 내려받지 않고 git으로 받아 Pogl MCP로 올릴 수 있게.
+  # 브랜치에는 빌드 결과만 있고, 매번 새 커밋 하나로 덮어쓴다.
+  pogl-dist:
+    name: Publish Pogl build branch
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pogl-web-${{ github.run_number }}
+          path: dist
+      - name: Push to pogl-dist
+        working-directory: dist
+        run: |
+          git init -q -b pogl-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Pogl build from ${GITHUB_SHA::7} (run ${{ github.run_number }})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" pogl-dist
+
   # Android 앱 번들(AAB). PR에서는 빌드되는지만 확인하고, main에서는 업로드 키로 서명해 아티팩트로 올린다.
   # 서명 시크릿(없으면 디버그 키로 서명하고, 그 AAB는 Play 스토어에 올릴 수 없음):
   # - ANDROID_KEYSTORE_BASE64: 업로드 키스토어(.jks) 파일을 base64로 인코딩한 값
