@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../analytics/analytics.dart';
+import '../pogl.dart';
 import '../screens/home_screen.dart' show privacyPolicyUrl;
 import '../settings/game_fx.dart';
 import '../theme/app_theme.dart';
@@ -197,6 +198,7 @@ class _SettingsSheet extends StatelessWidget {
                 showRulesSheet(context);
               },
             ),
+            if (!isPogl)
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined, color: AppColors.chalk),
               title: const Text('개인정보처리방침'),

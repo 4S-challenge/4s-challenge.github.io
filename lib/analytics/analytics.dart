@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/four_s_api.dart';
+import '../pogl.dart';
 import 'app_version.dart';
 
 /// 사용 기록 (익명). 날짜별 횟수만 서버에 쌓는다.
@@ -76,6 +77,7 @@ class Analytics {
   }
 
   static String get platform {
+    if (isPogl) return 'pogl';
     if (kIsWeb) return 'web';
     return defaultTargetPlatform == TargetPlatform.iOS ? 'ios' : 'android';
   }

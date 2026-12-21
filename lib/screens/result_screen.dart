@@ -4,10 +4,11 @@ import 'package:flutter/services.dart';
 import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
+import '../pogl.dart';
+import '../share/link_sharer.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/history.dart';
-import '../share/link_sharer.dart';
 import '../widgets/initials_input.dart';
 import 'ranking_screen.dart';
 import 'solo_play_screen.dart';
@@ -36,7 +37,8 @@ class SoloSummary {
   String get shareMessage => '4S 챌린지 - 숫자야구\n'
       '$tries번 만에 4S 달성! (${formatDuration(elapsed)})';
 
-  static const shareUrl = 'https://4s-challenge.ohsangplay.com';
+  /// Pogl 빌드는 오상플레이 사이트 링크를 붙이지 않는다.
+  static const String? shareUrl = isPogl ? null : 'https://4s-challenge.ohsangplay.com';
 
   /// 복사할 때 쓰는 전체 글 (글 + 링크).
   String get shareText => shareCopyText(shareMessage, shareUrl);
