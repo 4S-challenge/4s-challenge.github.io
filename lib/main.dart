@@ -12,7 +12,11 @@ void main() {
   // Pogl은 게임을 iframe(srcdoc) 안에서 열어서 주소 바꾸기(history.replaceState)가 오류가 난다.
   // Pogl 빌드에서만 브라우저 주소를 건드리지 않게 한다.
   if (isPogl) setUrlStrategy(null);
-  WidgetsFlutterBinding.ensureInitialized();
+  final binding = WidgetsFlutterBinding.ensureInitialized();
+  // Pogl 빌드: 접근성(화면 읽기) 정보를 항상 켠다. Flutter는 화면을 shadow DOM 안의 캔버스에 그려서
+  // 페이지에는 글자가 없는데, 접근성 정보를 켜면 버튼·글자가 페이지에 실제 요소로 생긴다.
+  // 화면 낭독기 사용자에게도 도움이 되고, Pogl 자동 검사도 이걸 보고 화면이 그려졌는지 판단한다.
+  if (isPogl) binding.ensureSemantics();
   // 광고 SDK는 기다리지 않고 뒤에서 준비한다 (앱에서만, 웹은 아무것도 안 함).
   initAds();
   runApp(FourSApp(
