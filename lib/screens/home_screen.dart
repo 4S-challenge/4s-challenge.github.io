@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../pogl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../winter/snow.dart';
@@ -171,6 +172,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
+                  // Pogl 빌드: 새 창이 막혀 있고 Pogl 개인정보처리방침이 적용되므로 숨긴다.
+                  if (!isPogl)
                   Center(
                     child: TextButton(
                       onPressed: () => launchUrl(privacyPolicyUrl, mode: LaunchMode.externalApplication),

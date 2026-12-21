@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../analytics/analytics.dart';
 import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
+import '../pogl.dart';
 import '../settings/game_fx.dart';
 import '../share/link_sharer.dart';
 import '../theme/app_theme.dart';
@@ -503,6 +504,8 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
                   onPressed: () => _copy(code, '방 코드를 복사했어요'),
                 ),
               ),
+              // Pogl 빌드: 초대 링크가 오상플레이 사이트로 나가므로 방 코드만 쓴다.
+              if (!isPogl) ...[
               const SizedBox(width: 10),
               Expanded(
                 child: BigButton(
@@ -515,6 +518,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
                   onPressed: () => _invite(code),
                 ),
               ),
+              ],
             ],
           ),
           const SizedBox(height: 24),
@@ -525,7 +529,9 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
           const _EmptySeat(),
           const SizedBox(height: 20),
           const Text(
-            '친구에게 방 코드나 링크를 보내 주세요.\n친구가 들어오면 각자 비밀 숫자를 정하고 시작해요.',
+            isPogl
+                ? '친구에게 방 코드를 보내 주세요.\n친구가 들어오면 각자 비밀 숫자를 정하고 시작해요.'
+                : '친구에게 방 코드나 링크를 보내 주세요.\n친구가 들어오면 각자 비밀 숫자를 정하고 시작해요.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: AppColors.muted, height: 1.6),
           ),

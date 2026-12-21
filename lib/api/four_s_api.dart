@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:http/http.dart' as http;
 
+import '../analytics/analytics.dart';
 import '../game/game_logic.dart';
 import '../versus/versus_socket.dart';
 
@@ -172,7 +173,8 @@ class FourSApi {
     final data = await _send(
       'POST',
       '/api/rankings',
-      body: {'gameId': gameId, 'initials': initials},
+      // 출처(android/ios/web/pogl). 서버는 웹이면 Origin 헤더로 다시 정하고, 화면 랭킹은 하나로 보여준다.
+      body: {'gameId': gameId, 'initials': initials, 'source': Analytics.platform},
     );
     return RankingEntry.fromJson(data['entry'] as Map<String, dynamic>);
   }

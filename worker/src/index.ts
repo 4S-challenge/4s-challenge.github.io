@@ -5,6 +5,7 @@ import { parseBatch } from './events';
 import { isRoomCode, randomRoomCode } from './versus';
 import { currentSeason } from './season';
 import { stripPathPrefix } from './routing';
+import { isAllowedOrigin as matchOrigin, rankingSource } from './origins';
 
 export { VersusRoom, FourSStats };
 
@@ -32,13 +33,7 @@ class HttpError extends Error {
 }
 
 function isAllowedOrigin(origin: string, env: Env): boolean {
-  const allowed = (env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
-  return allowed.some(
-    (entry) => origin === entry || (entry.endsWith('://localhost') && origin.startsWith(`${entry}:`)),
-  );
+  return matchOrigin(origin, env.ALLOWED_ORIGINS);
 }
 
 function corsHeaders(request: Request, env: Env): Record<string, string> {
@@ -173,14 +168,15 @@ async function submitRanking(request: Request, env: Env): Promise<Response> {
   }
 
   const durationMs = game.solved_at - game.started_at;
+  const source = rankingSource(request.headers.get('Origin'), body.source);
   const [marked, inserted] = await env.DB.batch([
     env.DB.prepare('UPDATE solo_games SET ranked = 1 WHERE id = ? AND ranked = 0').bind(gameId),
     env.DB.prepare(
-      `INSERT INTO rankings (game_id, initials, tries, duration_ms, created_at)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO rankings (game_id, initials, tries, duration_ms, created_at, source)
+       VALUES (?, ?, ?, ?, ?, ?)
        ON CONFLICT(game_id) DO NOTHING
        RETURNING id, initials, tries, duration_ms, created_at`,
-    ).bind(gameId, initials, game.tries, durationMs, now),
+    ).bind(gameId, initials, game.tries, durationMs, now, source),
   ]);
   const row = (inserted.results as RankingRow[])[0];
   if (!marked.meta.changes || !row) {

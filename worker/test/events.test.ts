@@ -19,6 +19,9 @@ describe('사용 기록 검사', () => {
     expect(b?.ver).toBe('?');
     expect(b?.events).toEqual([{ e: 'open', mode: '', game: '', k: '' }]);
   });
+  it('Pogl 빌드의 플랫폼(pogl)도 받는다', () => {
+    expect(parseBatch({ did: 'a', plat: 'pogl', ev: [] })?.plat).toBe('pogl');
+  });
   it('기기 번호·플랫폼이 없으면 받지 않는다', () => {
     expect(parseBatch({ plat: 'ios', ev: [] })).toBeNull();
     expect(parseBatch({ did: 'a', plat: 'pc', ev: [] })).toBeNull();
