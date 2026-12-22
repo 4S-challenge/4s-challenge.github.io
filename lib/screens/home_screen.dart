@@ -135,10 +135,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const Spacer(),
                   const SizedBox(height: 32),
-                  BigButton(
-                    label: '혼자 하기',
-                    icon: Icons.person_outline,
-                    onPressed: () => openSolo(context),
+                  // Pogl 빌드: 자동 검사가 이 버튼을 눌러 게임 안으로 들어간다.
+                  // pogl-ready.js가 이 표시(flt-semantics-identifier)를 찾아 data-pogl-card="start"를 붙인다.
+                  Semantics(
+                    container: isPogl,
+                    identifier: isPogl ? 'pogl-start' : null,
+                    child: BigButton(
+                      label: '혼자 하기',
+                      icon: Icons.person_outline,
+                      onPressed: () => openSolo(context),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   BigButton(

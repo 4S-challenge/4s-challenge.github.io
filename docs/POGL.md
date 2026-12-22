@@ -34,6 +34,7 @@
 - `pogl-ready.js`: Flutter 첫 화면이 그려지면 Pogl에 플레이 영역 등록 + "플레이 가능" 알림 (안 하면 Pogl이 로딩 화면을 10초 띄움).
 - Pogl은 게임을 iframe(srcdoc) 안에서 열어 `history.replaceState`가 오류가 나므로, Pogl 빌드는 `setUrlStrategy(null)`로 주소를 건드리지 않는다 (`lib/main.dart`).
 - Flutter(CanvasKit)는 캔버스를 `flt-glass-pane`의 shadow DOM 안에 그려서, Pogl 자동 검사가 "화면에 그려진 것이 없음"으로 본다. Pogl 빌드는 접근성 정보(`ensureSemantics`)를 항상 켜서 버튼·글자가 페이지에 실제 요소로 생기게 하고, `pogl-ready.js`는 shadow DOM 안의 실제 캔버스를 등록한다.
+- Pogl 자동 검사는 조작(터치·키보드) 반응을 확인한다. 홈 화면은 메뉴라서, Pogl 빌드는 "혼자 하기" 버튼에 `data-pogl-card="start"`를 붙여(`pogl-ready.js`, 접근성 표시 `pogl-start`) 검사가 그 버튼으로 게임에 들어가게 한다. 또 저절로 움직이는 눈과 조작 결과를 구분하지 못해, Pogl 빌드는 눈 내리기 기본값을 꺼 둔다(이용자가 ❄로 켤 수 있음).
 - Pogl 자동 검사는 `http://127.0.0.1:<포트>`에서 게임을 연다. 서버 `ALLOWED_ORIGINS`에 `http://127.0.0.1`을 넣어 둔 이유.
 
 ## 올리기 (Pogl MCP)
