@@ -30,8 +30,14 @@ void main() {
   }
 
   /// 홈 위에 대결방 화면을 띄우고, 앱이 연 가짜 연결을 돌려준다.
-  Future<FakeVersusSocket> openRoom(WidgetTester tester, FakeServer server, {bool watch = false}) async {
-    usePhoneSize(tester);
+  Future<FakeVersusSocket> openRoom(WidgetTester tester, FakeServer server, {bool watch = false, Size? size}) async {
+    if (size == null) {
+      usePhoneSize(tester);
+    } else {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(ApiScope(
       api: server.api,
@@ -143,6 +149,42 @@ void main() {
     expect(find.text('상대가 숫자를 정하는 중…'), findsOneWidget);
     expect(find.text('정하는 중'), findsOneWidget); // 상대 상태
   });
+
+  for (final size in const [Size(844, 390), Size(640, 360)]) {
+    testWidgets('대결: 낮은 가로 화면(${size.width.toInt()}×${size.height.toInt()})에서 최근 기록과 던지기가 보인다', (tester) async {
+      final server = FakeServer();
+      final socket = await openRoom(tester, server, size: size);
+      final screen = Offset.zero & size;
+      bool inside(Rect r) => screen.contains(r.topLeft) && screen.contains(r.bottomRight - const Offset(1, 1));
+
+      await send(tester, socket, versusState(phase: 'setting', opponent: versusOpponent()));
+      await settle(tester);
+      expect(inside(tester.getRect(find.byKey(const Key('vkey-submit')))), isTrue);
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await send(
+        tester,
+        socket,
+        versusState(
+          phase: 'playing',
+          turn: 0,
+          serverNow: now,
+          turnDeadline: now + 30000,
+          mySecret: '1234',
+          myGuesses: [g('5678', 0, 0), g('9012', 0, 2), g('3456', 1, 1)],
+          opponent: versusOpponent(ready: true),
+        ),
+      );
+      await settle(tester);
+
+      final list = tester.getRect(find.byType(ListView));
+      final row = tester.getRect(find.text('3456'));
+      expect(inside(list), isTrue, reason: '기록판 $list');
+      expect(row.top >= list.top && row.bottom <= list.bottom, isTrue, reason: '최근 기록 $row / $list');
+      expect(inside(tester.getRect(find.byKey(const Key('vkey-submit')))), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('대결: 내 차례에만 던질 수 있고, 던지면 입력칸이 비워진다', (tester) async {
     final server = FakeServer();
