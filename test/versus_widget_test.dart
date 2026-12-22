@@ -126,6 +126,32 @@ void main() {
     expect(find.text('초대 링크를 복사했어요. 친구에게 붙여넣어 보내 주세요'), findsOneWidget);
   });
 
+  for (final (label, button, success) in const [
+    ('코드 복사', '코드 복사', '방 코드를 복사했어요'),
+    ('링크 복사', '링크 복사', '초대 링크를 복사했어요. 친구에게 붙여넣어 보내 주세요'),
+  ]) {
+    for (final fails in [false, true]) {
+      testWidgets('$label: ${fails ? '실패하면 방 코드를 알려준다' : '성공하면 복사 안내'}', (tester) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+          if (call.method == 'Clipboard.setData' && fails) throw PlatformException(code: 'denied');
+          return null;
+        });
+        addTearDown(() => tester.binding.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null));
+        linkSharer = FakeLinkSharer(canShare: false);
+        final server = FakeServer();
+        final socket = await openRoom(tester, server);
+        await send(tester, socket, versusState());
+
+        await tester.tap(find.text(button));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text(success), fails ? findsNothing : findsOneWidget);
+        expect(find.text('복사하지 못했어요. 방 코드 K7Q2를 직접 알려 주세요'), fails ? findsOneWidget : findsNothing);
+      });
+    }
+  }
+
   testWidgets('숫자 정하기: 네 자리를 골라 정하면 서버로 보낸다', (tester) async {
     final server = FakeServer();
     final socket = await openRoom(tester, server);

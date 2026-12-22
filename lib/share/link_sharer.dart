@@ -1,5 +1,4 @@
-import 'package:flutter/services.dart';
-
+import 'copy_text.dart';
 import 'link_sharer_native.dart'
     if (dart.library.js_interop) 'link_sharer_web.dart' as platform;
 
@@ -13,6 +12,9 @@ enum ShareOutcome {
 
   /// 공유 창을 쓸 수 없어 클립보드에 복사했다.
   copied,
+
+  /// 공유 창도 못 쓰고 복사에도 실패했다.
+  failed,
 }
 
 /// 공유 창 열기. 앱(Android/iOS)과 휴대폰 브라우저는 기기 기본 공유 창을,
@@ -34,8 +36,8 @@ String shareCopyText(String text, String? url) =>
     url == null || text.contains(url) ? text : '$text\n$url';
 
 Future<ShareOutcome> copyForShare(String text, String? url) async {
-  await Clipboard.setData(ClipboardData(text: shareCopyText(text, url)));
-  return ShareOutcome.copied;
+  final copied = await copyText(shareCopyText(text, url));
+  return copied ? ShareOutcome.copied : ShareOutcome.failed;
 }
 
 /// 앱 안 브라우저(인앱 브라우저)인지. 이런 곳은 공유 창이 없거나 있어도 제대로 동작하지 않아 복사를 쓴다.

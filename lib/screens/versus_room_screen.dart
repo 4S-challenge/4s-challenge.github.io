@@ -8,6 +8,7 @@ import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
 import '../pogl.dart';
 import '../settings/game_fx.dart';
+import '../share/copy_text.dart';
 import '../share/link_sharer.dart';
 import '../theme/app_theme.dart';
 import '../versus/versus_models.dart';
@@ -361,10 +362,12 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _copy(String text, String done) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    _showNotice(done);
+  Future<void> _copyCode(String code) async {
+    final copied = await copyText(code);
+    _showNotice(copied ? '방 코드를 복사했어요' : _copyFailed(code));
   }
+
+  String _copyFailed(String code) => '복사하지 못했어요. 방 코드 $code를 직접 알려 주세요';
 
   /// 초대하기: 기기 공유 창, 없으면 링크 복사.
   Future<void> _invite(String code) async {
@@ -376,6 +379,8 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     );
     if (outcome == ShareOutcome.copied) {
       _showNotice('초대 링크를 복사했어요. 친구에게 붙여넣어 보내 주세요');
+    } else if (outcome == ShareOutcome.failed) {
+      _showNotice(_copyFailed(code));
     }
   }
 
@@ -505,7 +510,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
                   icon: Icons.copy,
                   style: BigButtonStyle.tonal,
                   height: 48,
-                  onPressed: () => _copy(code, '방 코드를 복사했어요'),
+                  onPressed: () => _copyCode(code),
                 ),
               ),
               // Pogl 빌드: 초대 링크가 오상플레이 사이트로 나가므로 방 코드만 쓴다.

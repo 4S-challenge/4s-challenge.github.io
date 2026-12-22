@@ -255,6 +255,28 @@ void main() {
     expect(find.text('결과를 복사했어요'), findsNothing);
   });
 
+  for (final fails in [false, true]) {
+    testWidgets('결과 복사: ${fails ? '실패하면 실패 안내' : '성공하면 복사 안내'}', (tester) async {
+      usePhoneSize(tester);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData' && fails) throw PlatformException(code: 'denied');
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(host(SoloPlayScreen(game: SoloGame(secret: '4725'))));
+      await throwGuess(tester, '4725');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('result-share')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('결과를 복사했어요'), fails ? findsNothing : findsOneWidget);
+      expect(find.text('결과를 복사하지 못했어요'), fails ? findsOneWidget : findsNothing);
+    });
+  }
+
   testWidgets('이미 입력한 숫자 키는 눌리지 않는다', (tester) async {
     usePhoneSize(tester);
     final game = SoloGame(secret: '4725');
