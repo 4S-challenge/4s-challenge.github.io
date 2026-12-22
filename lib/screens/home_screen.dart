@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -14,13 +15,16 @@ import 'versus_lobby_screen.dart';
 final privacyPolicyUrl = Uri.parse('https://4s-challenge.ohsangplay.com/privacy.html');
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.initialRoomCode, this.showIconNotice = false});
+  const HomeScreen({super.key, this.initialRoomCode, this.showIconNotice = false, this.autofocusSolo = kIsWeb});
 
   /// 초대 링크(?room=XXXX)로 들어왔을 때의 방 코드. 있으면 바로 대결 화면을 연다.
   final String? initialRoomCode;
 
   /// 업데이트로 앱 아이콘이 바뀌었으면 처음 한 번 알려줄지 (실제 앱에서만 켠다).
   final bool showIconNotice;
+
+  /// "혼자 하기"에 처음부터 키보드 초점을 둘지. 웹에서만 켜서 Enter로 바로 시작한다.
+  final bool autofocusSolo;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -50,6 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 높이가 낮은 가로 화면에서는 위쪽 간격을 줄여 "혼자 하기"가 스크롤 없이 보이게 한다.
+    final screen = MediaQuery.sizeOf(context);
+    final compact = screen.width > screen.height && screen.height < 480;
     return PhoneFrame(
       showAd: true,
       snow: SnowLevel.full,
@@ -77,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const HomeSnowButton(),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  SizedBox(height: compact ? 0 : 24),
                   Text(
                     '4S 챌린지',
                     textAlign: TextAlign.center,
@@ -101,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 28),
+                  SizedBox(height: compact ? 10 : 28),
                   Center(
                     child: SnowCap(
                       icicles: true,
@@ -127,18 +134,25 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 18),
+                  SizedBox(height: compact ? 8 : 18),
                   const Text(
                     '숨겨진 네 자리 숫자를 추리해 보세요',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, color: AppColors.muted),
                   ),
                   const Spacer(),
-                  const SizedBox(height: 32),
-                  BigButton(
-                    label: '혼자 하기',
-                    icon: Icons.person_outline,
-                    onPressed: () => openSolo(context),
+                  SizedBox(height: compact ? 12 : 32),
+                  // Pogl 빌드: 자동 검사가 이 버튼을 눌러 게임 안으로 들어간다.
+                  // pogl-ready.js가 이 표시(flt-semantics-identifier)를 찾아 data-pogl-card="start"를 붙인다.
+                  Semantics(
+                    container: isPogl,
+                    identifier: isPogl ? 'pogl-start' : null,
+                    child: BigButton(
+                      label: '혼자 하기',
+                      autofocus: widget.autofocusSolo,
+                      icon: Icons.person_outline,
+                      onPressed: () => openSolo(context),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   BigButton(

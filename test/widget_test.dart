@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:four_s_challenge/api/four_s_api.dart';
 import 'package:four_s_challenge/app.dart';
 import 'package:four_s_challenge/game/solo_game.dart';
+import 'package:four_s_challenge/screens/home_screen.dart';
 import 'package:four_s_challenge/screens/solo_play_screen.dart';
 import 'package:four_s_challenge/share/link_sharer.dart';
 import 'package:four_s_challenge/theme/app_theme.dart';
@@ -56,6 +58,36 @@ void main() {
     expect(find.text('혼자 하기 · 4자리'), findsOneWidget);
     expect(find.text('0회'), findsOneWidget);
     expect(find.text('오프라인 모드 · 랭킹 등록 불가'), findsOneWidget);
+  });
+
+  testWidgets('홈: 초점을 주면 Enter로 바로 혼자 하기', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(host(const HomeScreen(autofocusSolo: true)));
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('혼자 하기 · 4자리'), findsOneWidget);
+  });
+
+  testWidgets('홈: 앱(웹이 아님)에서는 Enter만으로 시작하지 않는다', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(const FourSApp());
+    await tester.pump();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(find.text('혼자 하기 · 4자리'), findsNothing);
+  });
+
+  testWidgets('홈: 낮은 가로 화면에서 혼자 하기가 스크롤 없이 다 보인다', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const FourSApp());
+
+    final button = find.ancestor(of: find.text('혼자 하기'), matching: find.byType(FilledButton));
+    expect(tester.getRect(button).bottom, lessThanOrEqualTo(390));
   });
 
   testWidgets('친구와 대결: 서버가 없으면 준비 중 안내', (tester) async {

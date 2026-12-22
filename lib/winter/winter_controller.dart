@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/four_s_api.dart';
+import '../pogl.dart';
 
 /// 한국 시간 기준 12월·1월·2월이면 겨울. 서버에 연결하지 못했을 때 쓴다.
 bool isWinterDate(DateTime now) {
@@ -40,8 +41,12 @@ class WinterController extends ChangeNotifier {
   final Future<SharedPreferences> Function()? _prefs;
   final bool _enabled;
 
+  /// 눈 내리기 기본값. Pogl 빌드는 꺼 둔다 (자동 검사가 저절로 움직이는 눈과 조작 결과를 구분하지 못함).
+  /// 이용자가 ❄ 버튼으로 켜면 그 설정이 저장된다.
+  static const _snowDefault = !isPogl;
+
   bool _season = false;
-  bool _snowOn = true;
+  bool _snowOn = _snowDefault;
   bool _gameSnowOn = true;
 
   /// 지금이 겨울 테마 기간인지.
@@ -60,11 +65,11 @@ class WinterController extends ChangeNotifier {
     if (!_enabled) return;
     try {
       final prefs = await _prefs!();
-      _snowOn = prefs.getBool(_snowKey) ?? true;
+      _snowOn = prefs.getBool(_snowKey) ?? _snowDefault;
       _gameSnowOn = prefs.getBool(_gameSnowKey) ?? true;
       notifyListeners();
     } catch (_) {
-      // 저장소를 못 쓰면 기본값(켜짐)으로 둔다.
+      // 저장소를 못 쓰면 기본값으로 둔다.
     }
     final client = api;
     if (client == null) return;
