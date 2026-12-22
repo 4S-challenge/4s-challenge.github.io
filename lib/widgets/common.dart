@@ -159,6 +159,7 @@ class BigButton extends StatelessWidget {
     this.icon,
     this.style = BigButtonStyle.filled,
     this.height = 60,
+    this.autofocus = false,
   });
 
   final String label;
@@ -166,6 +167,9 @@ class BigButton extends StatelessWidget {
   final IconData? icon;
   final BigButtonStyle style;
   final double height;
+
+  /// 화면이 열리면 바로 키보드 초점을 받을지 (Enter로 누를 수 있게).
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -190,6 +194,7 @@ class BigButton extends StatelessWidget {
       case BigButtonStyle.filled:
         return FilledButton(
           onPressed: onPressed,
+          autofocus: autofocus,
           style: FilledButton.styleFrom(
             minimumSize: size,
             backgroundColor: AppColors.strike,
@@ -204,6 +209,7 @@ class BigButton extends StatelessWidget {
       case BigButtonStyle.outlined:
         return OutlinedButton(
           onPressed: onPressed,
+          autofocus: autofocus,
           style: OutlinedButton.styleFrom(
             minimumSize: size,
             foregroundColor: AppColors.strike,
@@ -216,6 +222,7 @@ class BigButton extends StatelessWidget {
       case BigButtonStyle.tonal:
         return FilledButton(
           onPressed: onPressed,
+          autofocus: autofocus,
           style: FilledButton.styleFrom(
             minimumSize: size,
             backgroundColor: AppColors.panel,
