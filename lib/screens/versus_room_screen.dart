@@ -8,6 +8,7 @@ import '../api/four_s_api.dart';
 import '../game/solo_game.dart';
 import '../pogl.dart';
 import '../settings/game_fx.dart';
+import '../share/copy_text.dart';
 import '../share/link_sharer.dart';
 import '../theme/app_theme.dart';
 import '../versus/versus_models.dart';
@@ -361,10 +362,12 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     if (mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _copy(String text, String done) async {
-    await Clipboard.setData(ClipboardData(text: text));
-    _showNotice(done);
+  Future<void> _copyCode(String code) async {
+    final copied = await copyText(code);
+    _showNotice(copied ? '방 코드를 복사했어요' : _copyFailed(code));
   }
+
+  String _copyFailed(String code) => '복사하지 못했어요. 방 코드 $code를 직접 알려 주세요';
 
   /// 초대하기: 기기 공유 창, 없으면 링크 복사.
   Future<void> _invite(String code) async {
@@ -376,12 +379,17 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     );
     if (outcome == ShareOutcome.copied) {
       _showNotice('초대 링크를 복사했어요. 친구에게 붙여넣어 보내 주세요');
+    } else if (outcome == ShareOutcome.failed) {
+      _showNotice(_copyFailed(code));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final session = _session;
+    final phase = session?.snapshot?.phase;
+    // 낮은 가로 화면에서 키패드나 기록판이 있는 화면은 좌우 2단이라 폭을 넓힌다.
+    final wide = isShortLandscape(context) && (phase == VersusPhase.setting || phase == VersusPhase.playing);
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -393,6 +401,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
         onKeyEvent: _onKey,
         child: PhoneFrame(
           snow: SnowLevel.game,
+          maxWidth: wide ? twoPaneMaxWidth : 480,
           // 대기·결과 화면에만 광고. 숫자를 정하거나 던지는 화면은 키패드가 아래에 있어 넣지 않는다.
           // 관전 화면에는 키패드가 없어 어느 단계든 광고를 둔다.
           showAd: session != null &&
@@ -501,7 +510,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
                   icon: Icons.copy,
                   style: BigButtonStyle.tonal,
                   height: 48,
-                  onPressed: () => _copy(code, '방 코드를 복사했어요'),
+                  onPressed: () => _copyCode(code),
                 ),
               ),
               // Pogl 빌드: 초대 링크가 오상플레이 사이트로 나가므로 방 코드만 쓴다.
@@ -545,8 +554,16 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
   Widget _setting(VersusSnapshot snap) {
     final opp = snap.opponent;
     final mine = snap.me.secret;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+    final twoPane = isShortLandscape(context);
+    DigitPad pad({double keyHeight = 52}) => DigitPad(
+          entry: _entry,
+          enabled: _s.status == VersusStatus.open,
+          submitLabel: '이 숫자로 정하기',
+          onSubmit: _submit,
+          keyHeight: keyHeight,
+        );
+    final content = Padding(
+      padding: EdgeInsets.fromLTRB(16, 8, 16, twoPane ? 8 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -598,12 +615,7 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
             const SizedBox(height: 20),
             DigitSlots(digits: _entry.digits),
             const Spacer(),
-            DigitPad(
-              entry: _entry,
-              enabled: _s.status == VersusStatus.open,
-              submitLabel: '이 숫자로 정하기',
-              onSubmit: _submit,
-            ),
+            if (!twoPane) pad(),
           ] else ...[
             const Text(
               '내 비밀 숫자',
@@ -619,6 +631,21 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
         ],
       ),
     );
+    if (!twoPane || mine != null) return content;
+    // 낮은 가로 화면: 안내와 입력칸은 왼쪽, 숫자판은 오른쪽.
+    return Row(
+      children: [
+        Expanded(child: MinHeightScroll(height: 260, child: content)),
+        Expanded(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(0, 8, 16, 8),
+              child: pad(keyHeight: 48),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   // ── 대결 ────────────────────────────────────────────
@@ -628,6 +655,62 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     final myTurn = snap.myTurn;
     final remaining = session.remaining ?? Duration.zero;
     final records = _showOpponentGuesses ? (opp?.guesses ?? const <GuessRecord>[]) : snap.me.guesses;
+
+    if (isShortLandscape(context)) {
+      // 낮은 가로 화면: 전광판과 기록판은 왼쪽, 차례 안내와 키패드는 오른쪽.
+      return _twoPane(
+        left: [
+          _Scoreboard(
+            myName: snap.me.name,
+            oppName: opp?.name ?? '',
+            oppConnected: opp?.connected ?? false,
+            myTurn: myTurn,
+            remaining: remaining,
+            flash: _flash,
+            flashCount: _flashCount,
+          ),
+          const SizedBox(height: 8),
+          _Tabs(
+            left: '내 추리',
+            right: '상대 추리',
+            rightSelected: _showOpponentGuesses,
+            onChanged: (right) => setState(() => _showOpponentGuesses = right),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: _Board(
+              records: records,
+              empty: _showOpponentGuesses ? '상대가 아직 던지지 않았어요' : '숫자 4개를 골라 던져 보세요',
+              followLatest: true,
+            ),
+          ),
+        ],
+        right: Center(
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                _TurnBanner(
+                  myTurn: myTurn,
+                  opponentName: opp?.name ?? '상대',
+                  remaining: remaining,
+                  alerts: _turnAlerts,
+                ),
+                const SizedBox(height: 8),
+                DigitSlots(digits: _entry.digits, size: 44, showCursor: myTurn),
+                const SizedBox(height: 8),
+                DigitPad(
+                  entry: _entry,
+                  enabled: myTurn && session.status == VersusStatus.open,
+                  submitLabel: myTurn ? '던지기' : '상대 차례',
+                  onSubmit: _submit,
+                  keyHeight: 44,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
     return LayoutBuilder(builder: (context, constraints) {
       // 작은 화면(예: iPhone SE)에서는 키패드와 입력칸을 줄여 기록표 자리를 남긴다.
@@ -682,6 +765,24 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
       );
     });
   }
+
+  /// 낮은 가로 화면의 좌우 2단.
+  Widget _twoPane({required List<Widget> left, required Widget right}) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: MinHeightScroll(
+                height: 284,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: left),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: right),
+          ],
+        ),
+      );
 
   // ── 관전 ────────────────────────────────────────────
 
@@ -755,61 +856,83 @@ class _VersusRoomScreenState extends State<VersusRoomScreen> {
     final oppName = opp?.name ?? '';
     final records = _showOpponentGuesses ? (opp?.guesses ?? const <GuessRecord>[]) : snap.me.guesses;
     final turnName = firstTurn ? snap.me.name : oppName;
+    final twoPane = isShortLandscape(context);
+    final top = <Widget>[
+      _Scoreboard(
+        myName: snap.me.name,
+        oppName: oppName,
+        oppConnected: opp?.connected ?? false,
+        myTurn: firstTurn,
+        remaining: remaining,
+        flash: _flash,
+        flashCount: _flashCount,
+        spectating: true,
+      ),
+    ];
+    final banner = Container(
+      key: const Key('versus-watch-banner'),
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: AppColors.panel,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.visibility, size: 18, color: AppColors.ball),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              '관전 중 · $turnName 님이 숫자를 고르는 중',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, color: AppColors.chalk),
+            ),
+          ),
+        ],
+      ),
+    );
+    final history = <Widget>[
+      const SizedBox(height: 8),
+      _Tabs(
+        left: '${snap.me.name}의 추리',
+        right: '$oppName의 추리',
+        rightSelected: _showOpponentGuesses,
+        onChanged: (right) => setState(() => _showOpponentGuesses = right),
+      ),
+      const SizedBox(height: 8),
+      Expanded(
+        child: _Board(records: records, empty: '아직 던진 숫자가 없어요', followLatest: twoPane),
+      ),
+    ];
+    final footer = <Widget>[
+      _WatchersBar(spectators: snap.spectators),
+      const SizedBox(height: 10),
+      _watchLeaveButton(),
+    ];
+    if (twoPane) {
+      return _twoPane(
+        left: [...top, ...history],
+        right: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [banner, const SizedBox(height: 8), ...footer],
+          ),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Scoreboard(
-            myName: snap.me.name,
-            oppName: oppName,
-            oppConnected: opp?.connected ?? false,
-            myTurn: firstTurn,
-            remaining: remaining,
-            flash: _flash,
-            flashCount: _flashCount,
-            spectating: true,
-          ),
+          ...top,
           const SizedBox(height: 8),
-          Container(
-            key: const Key('versus-watch-banner'),
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.panel,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.visibility, size: 18, color: AppColors.ball),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    '관전 중 · $turnName 님이 숫자를 고르는 중',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 14, color: AppColors.chalk),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          _Tabs(
-            left: '${snap.me.name}의 추리',
-            right: '$oppName의 추리',
-            rightSelected: _showOpponentGuesses,
-            onChanged: (right) => setState(() => _showOpponentGuesses = right),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _Board(records: records, empty: '아직 던진 숫자가 없어요'),
-          ),
+          banner,
+          ...history,
           const SizedBox(height: 10),
-          _WatchersBar(spectators: snap.spectators),
-          const SizedBox(height: 10),
-          _watchLeaveButton(),
+          ...footer,
         ],
       ),
     );
@@ -1881,14 +2004,51 @@ class _Tabs extends StatelessWidget {
   }
 }
 
-class _Board extends StatelessWidget {
-  const _Board({required this.records, required this.empty});
+class _Board extends StatefulWidget {
+  const _Board({required this.records, required this.empty, this.followLatest = false});
 
   final List<GuessRecord> records;
   final String empty;
 
+  /// 새 기록이 생기면 맨 아래로 내린다 (몇 줄만 보이는 낮은 화면).
+  final bool followLatest;
+
+  @override
+  State<_Board> createState() => _BoardState();
+}
+
+class _BoardState extends State<_Board> {
+  final _scroll = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _showLatest();
+  }
+
+  @override
+  void didUpdateWidget(covariant _Board oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 탭을 바꾸면 기록 수가 같아도 목록이 다르다.
+    if (!identical(widget.records, oldWidget.records)) _showLatest();
+  }
+
+  void _showLatest() {
+    if (!widget.followLatest) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final records = widget.records;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
       decoration: BoxDecoration(
@@ -1903,9 +2063,9 @@ class _Board extends StatelessWidget {
           Expanded(
             child: records.isEmpty
                 ? Center(
-                    child: Text(empty, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
+                    child: Text(widget.empty, style: const TextStyle(fontSize: 14, color: AppColors.muted)),
                   )
-                : HistoryList(records: records, highlightWin: true),
+                : HistoryList(records: records, highlightWin: true, controller: _scroll),
           ),
         ],
       ),

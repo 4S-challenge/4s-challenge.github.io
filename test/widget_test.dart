@@ -8,6 +8,7 @@ import 'package:four_s_challenge/screens/home_screen.dart';
 import 'package:four_s_challenge/screens/solo_play_screen.dart';
 import 'package:four_s_challenge/share/link_sharer.dart';
 import 'package:four_s_challenge/theme/app_theme.dart';
+import 'package:four_s_challenge/widgets/history.dart';
 
 import 'support/fake_server.dart';
 import 'support/fake_sharer.dart';
@@ -88,6 +89,45 @@ void main() {
 
     final button = find.ancestor(of: find.text('혼자 하기'), matching: find.byType(FilledButton));
     expect(tester.getRect(button).bottom, lessThanOrEqualTo(390));
+  });
+
+  for (final size in const [Size(844, 390), Size(640, 360)]) {
+    testWidgets('혼자 하기: 낮은 가로 화면(${size.width.toInt()}×${size.height.toInt()})에서 던진 기록이 보인다', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(host(SoloPlayScreen(game: SoloGame(secret: '4725'))));
+
+      for (final guess in ['1234', '5678', '9012']) {
+        await throwGuess(tester, guess);
+        await tester.pumpAndSettle();
+      }
+
+      final screen = Offset.zero & size;
+      bool inside(Rect outer, Rect r) => outer.contains(r.topLeft) && outer.contains(r.bottomRight - const Offset(1, 1));
+      final list = tester.getRect(find.byType(ListView));
+      final row = find.ancestor(of: find.text('9012'), matching: find.byType(HistoryRow));
+      expect(inside(screen, list), isTrue, reason: '기록판 $list');
+      expect(inside(list, tester.getRect(row)), isTrue, reason: '최근 기록 ${tester.getRect(row)} / $list');
+      final submit = tester.getRect(find.byKey(const Key('key-submit')));
+      expect(inside(screen, submit), isTrue, reason: '던지기 $submit');
+      expect(submit.left, greaterThan(list.right));
+      expect(tester.getSize(find.byKey(const Key('key-1'))).height, greaterThanOrEqualTo(44));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('혼자 하기: 세로 화면은 기록판 아래에 숫자판', (tester) async {
+    usePhoneSize(tester);
+    await tester.pumpWidget(host(SoloPlayScreen(game: SoloGame(secret: '4725'))));
+    await throwGuess(tester, '1234');
+    await tester.pumpAndSettle();
+
+    final list = tester.getRect(find.byType(ListView));
+    final key = tester.getRect(find.byKey(const Key('key-1')));
+    expect(key.top, greaterThan(list.bottom));
+    expect(key.height, 56);
+    expect(list.width, greaterThan(300));
   });
 
   testWidgets('친구와 대결: 서버가 없으면 준비 중 안내', (tester) async {
@@ -214,6 +254,28 @@ void main() {
     expect(sharer.calls.single.url, 'https://4s-challenge.ohsangplay.com');
     expect(find.text('결과를 복사했어요'), findsNothing);
   });
+
+  for (final fails in [false, true]) {
+    testWidgets('결과 복사: ${fails ? '실패하면 실패 안내' : '성공하면 복사 안내'}', (tester) async {
+      usePhoneSize(tester);
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData' && fails) throw PlatformException(code: 'denied');
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.pumpWidget(host(SoloPlayScreen(game: SoloGame(secret: '4725'))));
+      await throwGuess(tester, '4725');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('result-share')));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('결과를 복사했어요'), fails ? findsNothing : findsOneWidget);
+      expect(find.text('결과를 복사하지 못했어요'), fails ? findsOneWidget : findsNothing);
+    });
+  }
 
   testWidgets('이미 입력한 숫자 키는 눌리지 않는다', (tester) async {
     usePhoneSize(tester);

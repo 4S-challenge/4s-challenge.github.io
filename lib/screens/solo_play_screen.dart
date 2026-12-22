@@ -249,56 +249,106 @@ class _SoloPlayScreenState extends State<SoloPlayScreen> with SingleTickerProvid
     return KeyEventResult.ignored;
   }
 
+  List<Widget> _top() => [
+        _Header(
+          tries: _game.tries,
+          onRestart: _game.isPlaying && !_celebrating ? _restart : null,
+        ),
+        if (_resumedAt != null && _game.tries == _resumedAt)
+          Padding(
+            key: const Key('solo-resumed-note'),
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${_game.tries + 1}회째부터 이어서 해요 · 걸린 시간은 처음 시작한 때부터 재요',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.strike),
+            ),
+          )
+        else if (!_game.isOnline && _game.phase != SoloPhase.starting)
+          _OfflineNote(fellBack: _game.fellBackOffline),
+      ];
+
+  Widget _slots() => _InputSlots(
+        key: _slotsKey,
+        input: _celebrating && _game.answer != null ? _game.answer!.split('') : _game.input,
+        celebration: _celebrating && !_still ? _celebration : null,
+      );
+
+  /// 세로·데스크톱: 위에서부터 기록판, 입력칸, 숫자판.
+  Widget _portraitBody() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._top(),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _HistoryBoard(game: _game, controller: _scroll),
+            ),
+            const SizedBox(height: 16),
+            _slots(),
+            const SizedBox(height: 14),
+            _Keypad(game: _game, onSubmit: _submit),
+          ],
+        ),
+      );
+
+  /// 낮은 가로 화면: 기록판은 왼쪽, 입력칸과 숫자판은 오른쪽.
+  Widget _twoPaneBody() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._top(),
+            const SizedBox(height: 12),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: MinHeightScroll(
+                      height: 130,
+                      child: _HistoryBoard(game: _game, controller: _scroll),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          children: [
+                            _slots(),
+                            const SizedBox(height: 8),
+                            _Keypad(game: _game, onSubmit: _submit, keyHeight: 48),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    final twoPane = isShortLandscape(context);
     return Focus(
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: _onKey,
       child: PhoneFrame(
         snow: SnowLevel.game,
+        maxWidth: twoPane ? twoPaneMaxWidth : 480,
         child: ListenableBuilder(
           listenable: _game,
           builder: (context, _) => Stack(
             key: _stackKey,
             fit: StackFit.expand,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _Header(
-                      tries: _game.tries,
-                      onRestart: _game.isPlaying && !_celebrating ? _restart : null,
-                    ),
-                    if (_resumedAt != null && _game.tries == _resumedAt)
-                      Padding(
-                        key: const Key('solo-resumed-note'),
-                        padding: const EdgeInsets.only(top: 4),
-                        child: Text(
-                          '${_game.tries + 1}회째부터 이어서 해요 · 걸린 시간은 처음 시작한 때부터 재요',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12, color: AppColors.strike),
-                        ),
-                      )
-                    else if (!_game.isOnline && _game.phase != SoloPhase.starting)
-                      _OfflineNote(fellBack: _game.fellBackOffline),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: _HistoryBoard(game: _game, controller: _scroll),
-                    ),
-                    const SizedBox(height: 16),
-                    _InputSlots(
-                      key: _slotsKey,
-                      input: _celebrating && _game.answer != null ? _game.answer!.split('') : _game.input,
-                      celebration: _celebrating && !_still ? _celebration : null,
-                    ),
-                    const SizedBox(height: 14),
-                    _Keypad(game: _game, onSubmit: _submit),
-                  ],
-                ),
-              ),
+              if (twoPane) _twoPaneBody() else _portraitBody(),
               if (_celebrating && !_still)
                 Positioned.fill(child: SnowBurst(progress: _celebration, origin: _burstOrigin)),
               if (_celebrating)
@@ -413,10 +463,10 @@ class _HistoryBoard extends StatelessWidget {
         ),
       );
     } else if (history.isEmpty) {
-      body = const Center(
+      body = Center(
         child: Text(
-          '아래 키패드로 숫자 4개를 입력해 보세요',
-          style: TextStyle(fontSize: 14, color: AppColors.muted),
+          '${isShortLandscape(context) ? '오른쪽' : '아래'} 키패드로 숫자 4개를 입력해 보세요',
+          style: const TextStyle(fontSize: 14, color: AppColors.muted),
         ),
       );
     } else {
@@ -488,10 +538,11 @@ class _InputSlots extends StatelessWidget {
 }
 
 class _Keypad extends StatelessWidget {
-  const _Keypad({required this.game, required this.onSubmit});
+  const _Keypad({required this.game, required this.onSubmit, this.keyHeight = 56});
 
   final SoloGame game;
   final VoidCallback onSubmit;
+  final double keyHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -504,6 +555,7 @@ class _Keypad extends StatelessWidget {
               Expanded(
                 child: _DigitKey(
                   digit: digits[i],
+                  height: keyHeight,
                   enabled: enabled && !game.isUsed(digits[i]),
                   onPressed: () {
                     game.press(digits[i]);
@@ -525,7 +577,7 @@ class _Keypad extends StatelessWidget {
           children: [
             Expanded(
               child: SizedBox(
-                height: 56,
+                height: keyHeight,
                 child: FilledButton(
                   key: const Key('key-back'),
                   onPressed:
@@ -548,7 +600,7 @@ class _Keypad extends StatelessWidget {
             Expanded(
               flex: 2,
               child: SizedBox(
-                height: 56,
+                height: keyHeight,
                 child: FilledButton(
                   key: const Key('key-submit'),
                   onPressed: game.canSubmit ? onSubmit : null,
@@ -590,18 +642,20 @@ class _Keypad extends StatelessWidget {
 class _DigitKey extends StatelessWidget {
   const _DigitKey({
     required this.digit,
+    required this.height,
     required this.enabled,
     required this.onPressed,
   });
 
   final String digit;
+  final double height;
   final bool enabled;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 56,
+      height: height,
       child: FilledButton(
         key: Key('key-$digit'),
         onPressed: enabled ? onPressed : null,

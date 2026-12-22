@@ -5,11 +5,46 @@ import '../game/game_logic.dart';
 import '../theme/app_theme.dart';
 import '../winter/snow.dart';
 
+/// 높이가 낮은 가로 화면(휴대폰을 눕힌 정도)인지.
+bool isShortLandscape(BuildContext context) {
+  final screen = MediaQuery.sizeOf(context);
+  return screen.width > screen.height && screen.height < 480;
+}
+
+/// 낮은 가로 화면에서 게임 화면을 좌우 2단으로 놓을 때의 최대 폭.
+const twoPaneMaxWidth = 760.0;
+
+/// 자리가 [height]보다 낮으면 넘치는 대신 [height]를 지키고 스크롤한다.
+class MinHeightScroll extends StatelessWidget {
+  const MinHeightScroll({super.key, required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => constraints.maxHeight >= height
+          ? child
+          : SingleChildScrollView(child: SizedBox(height: height, child: child)),
+    );
+  }
+}
+
 /// 화면 폭이 넓은 웹에서도 휴대폰 화면처럼 가운데에 모아준다.
 class PhoneFrame extends StatelessWidget {
-  const PhoneFrame({super.key, required this.child, this.showAd = false, this.snow = SnowLevel.none});
+  const PhoneFrame({
+    super.key,
+    required this.child,
+    this.showAd = false,
+    this.snow = SnowLevel.none,
+    this.maxWidth = 480,
+  });
 
   final Widget child;
+
+  /// 내용의 최대 폭.
+  final double maxWidth;
 
   /// 겨울 동안 내용 뒤에 내리는 눈 (홈은 보통, 게임 화면은 아주 옅게).
   final SnowLevel snow;
@@ -29,7 +64,7 @@ class PhoneFrame extends StatelessWidget {
           SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
+                constraints: BoxConstraints(maxWidth: maxWidth),
                 child: child,
               ),
             ),

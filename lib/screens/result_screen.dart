@@ -57,10 +57,15 @@ class ResultScreen extends StatelessWidget {
       text: summary.shareMessage,
       url: SoloSummary.shareUrl,
     );
-    if (outcome != ShareOutcome.copied || !context.mounted) return;
+    final message = switch (outcome) {
+      ShareOutcome.copied => '결과를 복사했어요',
+      ShareOutcome.failed => '결과를 복사하지 못했어요',
+      ShareOutcome.shared || ShareOutcome.cancelled => null,
+    };
+    if (message == null || !context.mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('결과를 복사했어요')));
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override

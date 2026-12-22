@@ -55,8 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     // 높이가 낮은 가로 화면에서는 위쪽 간격을 줄여 "혼자 하기"가 스크롤 없이 보이게 한다.
-    final screen = MediaQuery.sizeOf(context);
-    final compact = screen.width > screen.height && screen.height < 480;
+    final compact = isShortLandscape(context);
     return PhoneFrame(
       showAd: true,
       snow: SnowLevel.full,
