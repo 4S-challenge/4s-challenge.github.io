@@ -40,9 +40,36 @@
   <title>4S 챌린지 - 숫자야구</title>
   <style>
     html, body { margin: 0; height: 100%; background: #0E2A22; }
+    /* 첫 화면이 그려지기 전의 로딩 화면. 외부 글꼴·그림 없이, 움직임도 없다. */
+    #boot {
+      position: fixed; inset: 0; z-index: 1; padding: 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0E2A22; color: #F4F1E8; font-family: system-ui, sans-serif;
+    }
+    #boot strong { font-size: 28px; }
+    #boot span { margin-top: 12px; font-size: 14px; color: #A9BDB4; }
   </style>
 </head>
 <body>
+  <div id="boot" role="status">
+    <strong>4S 챌린지</strong>
+    <span id="boot-message">불러오는 중…</span>
+  </div>
+  <script>
+    // Flutter가 첫 화면을 그리면 로딩 화면을 없앤다. 이 스크립트는 다른 스크립트보다 먼저 있어야
+    // Pogl 빌드의 pogl-ready.js가 "플레이 가능"을 알리기 전에 로딩 화면이 사라진다.
+    (function () {
+      var timer = setTimeout(function () {
+        var message = document.getElementById('boot-message');
+        if (message) message.textContent = '평소보다 오래 걸려요. 계속 안 뜨면 새로고침해 주세요';
+      }, 20000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(timer);
+        var boot = document.getElementById('boot');
+        if (boot) boot.remove();
+      }, { once: true });
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
