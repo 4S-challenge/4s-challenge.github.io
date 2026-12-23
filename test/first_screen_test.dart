@@ -8,7 +8,7 @@ void main() {
     final html = File('web/index.html').readAsStringSync();
     expect(html, contains('<div id="boot" role="status">'));
     expect(html, contains('불러오는 중…'));
-    expect(html, contains('불러오지 못했어요. 새로고침해 주세요'));
+    expect(html, contains('평소보다 오래 걸려요. 계속 안 뜨면 새로고침해 주세요'));
     expect(html, contains("addEventListener('flutter-first-frame'"));
     expect(html, contains('boot.remove()'));
     // Pogl 빌드는 pogl-ready.js를 flutter_bootstrap.js 앞에 넣는다. 로딩 화면 제거가 그보다 먼저 등록돼야 한다.

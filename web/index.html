@@ -61,7 +61,7 @@
     (function () {
       var timer = setTimeout(function () {
         var message = document.getElementById('boot-message');
-        if (message) message.textContent = '불러오지 못했어요. 새로고침해 주세요';
+        if (message) message.textContent = '평소보다 오래 걸려요. 계속 안 뜨면 새로고침해 주세요';
       }, 20000);
       window.addEventListener('flutter-first-frame', function () {
         clearTimeout(timer);
