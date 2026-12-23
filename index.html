@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko" data-pogl-room="auto">
+<head>
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="4S 챌린지 - 숨겨진 네 자리 숫자를 추리하는 숫자야구 게임">
+  <meta name="theme-color" content="#0E2A22">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="4S 챌린지">
+
+  <!-- 링크 공유 미리보기 (카카오톡·메신저·SNS). 이미지는 절대 주소여야 한다.
+       이미지를 바꾸면 ?v= 숫자를 올려야 카카오톡 등의 캐시가 갱신된다. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="4S 챌린지">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="4S 챌린지 - 숫자야구">
+  <meta property="og:description" content="친구와 숫자야구 대결! 숨겨진 네 자리 숫자, 누가 먼저 4S를 맞힐까?">
+  <meta property="og:url" content="https://4s-challenge.ohsangplay.com/">
+  <meta property="og:image" content="https://4s-challenge.ohsangplay.com/og-image.png?v=1">
+  <meta property="og:image:secure_url" content="https://4s-challenge.ohsangplay.com/og-image.png?v=1">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="4S 챌린지 숫자야구 - 친구와 대결해요">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="4S 챌린지 - 숫자야구">
+  <meta name="twitter:description" content="친구와 숫자야구 대결! 숨겨진 네 자리 숫자, 누가 먼저 4S를 맞힐까?">
+  <meta name="twitter:image" content="https://4s-challenge.ohsangplay.com/og-image.png?v=1">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <title>4S 챌린지 - 숫자야구</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0E2A22; }
+    /* 첫 화면이 그려지기 전의 로딩 화면. 외부 글꼴·그림 없이, 움직임도 없다. */
+    #boot {
+      position: fixed; inset: 0; z-index: 1; padding: 24px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0E2A22; color: #F4F1E8; font-family: system-ui, sans-serif;
+    }
+    #boot strong { font-size: 28px; }
+    #boot span { margin-top: 12px; font-size: 14px; color: #A9BDB4; }
+  </style>
+</head>
+<body>
+  <div id="boot" role="status">
+    <strong>4S 챌린지</strong>
+    <span id="boot-message">불러오는 중…</span>
+  </div>
+  <script>
+    // Flutter가 첫 화면을 그리면 로딩 화면을 없앤다. 이 스크립트는 다른 스크립트보다 먼저 있어야
+    // Pogl 빌드의 pogl-ready.js가 "플레이 가능"을 알리기 전에 로딩 화면이 사라진다.
+    (function () {
+      var timer = setTimeout(function () {
+        var message = document.getElementById('boot-message');
+        if (message) message.textContent = '평소보다 오래 걸려요. 계속 안 뜨면 새로고침해 주세요';
+      }, 20000);
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(timer);
+        var boot = document.getElementById('boot');
+        if (boot) boot.remove();
+      }, { once: true });
+    })();
+  </script>
+  <script src="pogl-ready.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

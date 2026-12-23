@@ -1,0 +1,9 @@
+{
+  "runtimeContractVersion": 1,
+  "title": "4S 챌린지 - 숫자야구",
+  "summary": "숨겨진 네 자리 숫자를 S·B·OUT 힌트로 추리하는 숫자야구. 혼자 랭킹 도전, 친구와 방 코드로 1:1 대결!",
+  "genre": "puzzle",
+  "players": 1,
+  "minPlayers": 1,
+  "matchmaking": "backfill"
+}
